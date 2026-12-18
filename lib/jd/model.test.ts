@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FRAMES } from "../gameScript.ts";
-import { ALLEY_LINE, pxToLatLng, LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, OWNER_CONDS, PLAYER, PITCHER, SERIES_K, chancesFor, oddsText, playsUntil, crowd, profileOf, statsOf, TEMP0, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
+import { BIZ0, fixedOf, giftOf, guessFrom, isAlcohol, maxPerk, moreAt, needTables, NO_GIFT, nightLeft, untilsFor, USUALS, verdictOf, ALLEY_LINE, pxToLatLng, LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, OWNER_CONDS, PLAYER, PITCHER, SERIES_K, chancesFor, oddsText, playsUntil, crowd, profileOf, statsOf, TEMP0, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
 
 const ALL = Object.keys(COND) as Cond[];
 
@@ -188,4 +188,40 @@ test("같이 보는 밤: 세 곳이 있고, 한 명만 더 오면 열리는 곳�
   }
   assert.ok(w.some((e) => applicants(e.base, null, false, e.cap) === e.watch!.min - 1));
   assert.ok(w.some((e) => applicants(e.base, null, false, e.cap) >= e.watch!.min));
+});
+
+test("사장님 계산: 본전 테이블 수에서 처음으로 손해를 벗어난다", () => {
+  for (const usual of USUALS) for (const staff of [0, 1, 2]) for (const margin of [0.3, 0.5, 0.65]) {
+    const b = { ...BIZ0, usual, staff, margin };
+    assert.ok(untilsFor(usual).length > 0);
+    for (const until of untilsFor(usual)) for (const m of [{ promo: "service", perkCost: 4000, discount: 10, lottery: false }, { promo: "discount", perkCost: 0, discount: 10, lottery: true }] as const) {
+      const g = giftOf(b, m), n = needTables(b, until, g)!;
+      assert.ok(nightLeft(b, until, g, n, true) >= 0);
+      if (n > 1) assert.ok(nightLeft(b, until, g, n - 1, true) < 0);
+      assert.ok(nightLeft(b, until, g, n, false) >= nightLeft(b, until, g, n, true));
+      assert.equal(nightLeft(b, until, g, 0, false) + fixedOf(b, until), 0);
+    }
+  }
+  assert.equal(fixedOf(BIZ0, "23:30"), 25800);
+  assert.equal(needTables(BIZ0, "23:30"), 3);
+  assert.equal(needTables({ ...BIZ0, margin: 0.05 }, "23:30", { perk: 5000, lottery: 0 }), null);
+});
+
+test("사장님 계산: 드릴 수 있는 혜택 한도 안에서는 남고, 한도를 넘으면 손해다", () => {
+  for (const tables of [3, 5, 9, 20]) {
+    const top = maxPerk(BIZ0, "23:30", 0, tables);
+    if (top > 0) assert.ok(nightLeft(BIZ0, "23:30", { perk: top, lottery: 0 }, tables, true) >= 0);
+    assert.ok(nightLeft(BIZ0, "23:30", { perk: top + 100, lottery: 0 }, tables, true) < 0);
+  }
+  assert.equal(maxPerk(BIZ0, "23:30", 0, 0), 0);
+  assert.equal(giftOf({ ...BIZ0, spend: 200000 }, { promo: "service", perkCost: 0, discount: 5, lottery: true }).lottery, 50000);
+});
+
+test("열지 말지: 판단과 예상 테이블 수, 동네 인구, 술 거르기", () => {
+  assert.deepEqual([verdictOf(null, 9), verdictOf(3, 2), verdictOf(3, 3), verdictOf(3, 5)], ["rest", "rest", "close", "go"]);
+  assert.equal(guessFrom([]), 9);
+  assert.equal(guessFrom([{ visited: 5 }, { visited: 8 }]), 7);
+  assert.deepEqual(["22:00", "22:30", "23:30", "24:00"].map(moreAt), [12600, 6300, 2100, 2100]);
+  assert.ok(nightLeft(BIZ0, "22:00", NO_GIFT, 9, false) > nightLeft(BIZ0, "24:00", NO_GIFT, 9, false));
+  assert.ok(isAlcohol("생맥주 한 잔") && !BIZ0.menu.some((x) => isAlcohol(x.name)));
 });

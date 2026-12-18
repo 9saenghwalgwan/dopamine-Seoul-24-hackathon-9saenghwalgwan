@@ -3,6 +3,7 @@
  * 이벤트·팀·참여자·경기 기록은 모두 시연용으로 지어낸 것이다. 가게 이름(참여 전)과 두 선수(안우진, 박해민)의 이름만 실제이고, 가게·선수·구단과 협의하거나 제휴하지 않았다.
  */
 import { FRAMES, type Frame } from "../gameScript.ts";
+import { FORECAST } from "../data.ts";
 
 /** 사장님이 고를 수 있는 조건. 달성 확률(ODDS)이 있다 */
 export type OwnerCond = "hr" | "hits10" | "win" | "lose" | "sb" | "k5";
@@ -337,3 +338,70 @@ export const PAST = [
   { day: "9월 26일(토)", joined: 33, confirmed: 12, visited: 7, hit: false },
   { day: "9월 13일(일)", joined: 28, confirmed: 11, visited: 9, hit: true },
 ];
+
+/* ---------- 사장님 가게 숫자로 하는 계산 ---------- */
+export interface Menu { name: string; cost: number }
+/** 사장님이 한 번 넣어 두면 열지 말지, 이벤트, 결과 계산에 모두 쓴다 */
+export interface Biz {
+  saved: boolean;
+  usual: string;
+  /** 늦게까지 함께 일할 직원 수. 0이면 사장님 혼자 */
+  staff: number;
+  wage: number;
+  spend: number;
+  /** 매출에서 재료비를 뺀 비율 (0~1) */
+  margin: number;
+  /** 전기, 가스처럼 하룻밤 더 열 때 드는 돈 */
+  extra: number;
+  /** 오신 손님 모두에게 드리는 것 */
+  basic: string;
+  basicCost: number;
+  /** 혜택으로 드릴 수 있는 메뉴와 재료값 */
+  menu: Menu[];
+}
+export const BIZ0: Biz = {
+  saved: false, usual: MY_SHOP.usual, staff: 1, wage: 10320, spend: PROFIT0.spend, margin: PROFIT0.margin, extra: 0,
+  basic: "어묵 국물 한 컵", basicCost: PROFIT0.basic,
+  menu: [{ name: "어묵 두 꼬치", cost: 1200 }, { name: "음료 한 캔", cost: 1500 }, { name: "떡볶이 1인분 서비스", cost: 4000 }],
+};
+const hourNum = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h + m / 60; };
+export const USUALS = ["20:00", "20:30", "21:00", "21:30", "22:00", "22:30"];
+/** 평소보다 늦은 마감 시각만 고를 수 있다 */
+export const untilsFor = (usual: string) => ["22:00", "22:30", "23:00", "23:30", "24:00"].filter((x) => hourNum(x) > hourNum(usual));
+export const lateHours = (usual: string, until: string) => Math.max(0, hourNum(until) - hourNum(usual));
+/** 손님이 없어도 나가는 돈: 늦게 여는 시간의 인건비와 전기·가스 */
+export const fixedOf = (b: Biz, until: string) => Math.round(lateHours(b.usual, until) * b.staff * b.wage) + b.extra;
+/** 그 시각에 문을 닫기 직전 한 시간 동안 동네에 더 있을 것으로 예측한 사람 수 */
+export const moreAt = (until: string) => FORECAST.predicted[FORECAST.hours.indexOf(Math.ceil(hourNum(until)) - 1)] ?? 0;
+
+/** perk 조건이 이뤄지면 테이블마다 드는 돈, lottery 추첨에 드는 돈 */
+export interface Gift { perk: number; lottery: number }
+export const NO_GIFT: Gift = { perk: 0, lottery: 0 };
+const LOT_MAX = 50000;
+export const giftOf = (b: Biz, m: { promo: "service" | "discount"; discount: number; perkCost: number; lottery: boolean }): Gift => ({
+  perk: m.promo === "discount" ? Math.round(b.spend * m.discount / 100) : m.perkCost,
+  lottery: m.lottery ? Math.min(LOT_MAX, Math.round(b.spend * 0.9)) : 0,
+});
+const inOf = (b: Biz, until: string, g: Gift): ProfitIn => ({ spend: b.spend, margin: b.margin, labor: fixedOf(b, until), basic: b.basicCost, perk: g.perk, lottery: g.lottery, fee: 0 });
+/** 몇 테이블부터 남는지. 팔수록 손해면 null */
+export const needTables = (b: Biz, until: string, g: Gift = NO_GIFT) => { const { be } = breakEven(inOf(b, until, g)); return be === null ? null : Math.max(1, be); };
+/** 그날 남는 돈. 조건 혜택은 이뤄진 날만 나간다 */
+export const nightLeft = (b: Biz, until: string, g: Gift, tables: number, hit: boolean) => {
+  const { per, fixed } = breakEven(inOf(b, until, hit ? g : { ...g, perk: 0 }));
+  return tables * per - (tables > 0 ? fixed : fixed - g.lottery);
+};
+/** 이만큼 오면 테이블마다 재료값 얼마짜리까지 드려도 남는지 */
+export const maxPerk = (b: Biz, until: string, lottery: number, tables: number) =>
+  tables > 0 ? Math.max(0, Math.floor((Math.round(b.spend * b.margin) - b.basicCost - (fixedOf(b, until) + lottery) / tables) / 100) * 100) : 0;
+export type Verdict = "go" | "close" | "rest";
+/** 본전보다 절반 이상 넉넉하면 go, 본전은 넘으면 close */
+export const verdictOf = (need: number | null, guess: number): Verdict => (need === null || guess < need ? "rest" : guess >= need * 1.5 ? "go" : "close");
+
+/** 우리 가게가 실제로 열어 본 날의 기록. 다음 경기의 예상 테이블 수로 쓴다 */
+export interface Night { id: number; what: string; joined: number; guess: number; visited: number; left: number }
+export const guessFrom = (log: Pick<Night, "visited">[]) => {
+  const v = log.length ? log : PAST;
+  return Math.max(1, Math.round(v.reduce((a, x) => a + x.visited, 0) / v.length));
+};
+/** 이 앱에서는 술을 혜택으로 걸지 않는다 */
+export const isAlcohol = (name: string) => /맥주|소주|막걸리|하이볼|와인|위스키|사케|칵테일|생맥|동동주|청주|주류/.test(name);

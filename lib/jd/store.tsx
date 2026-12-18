@@ -2,16 +2,16 @@
 /** /app/ 화면 상태. 이 기기 안(localStorage)에만 저장한다. 로그인한 시연 프로필로 시작한다. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
-  ARRIVE_SEC, COND, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, confirmUntil, drawWin, joinUntil, nextSceneAt, resultOf,
-  type Cond, type Ev, type OwnerCond, type Result,
+  ARRIVE_SEC, BIZ0, COND, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, confirmUntil, drawWin, guessFrom, joinUntil, nextSceneAt, resultOf, untilsFor,
+  type Biz, type Cond, type Ev, type Night, type OwnerCond, type Result,
 } from "./model.ts";
 
 export type Tab = "map" | "mine" | "me";
 export type OTab = "prep" | "make" | "guests" | "result";
 export type View = "app" | "web";
 
-export interface MyEvent { cond: OwnerCond; promo: "service" | "discount"; perkLabel: string; perkCost: number; discount: number; lottery: boolean; cap: number; line: string; published: boolean }
-export interface Plan { decided: boolean; open: boolean; until: string }
+export interface MyEvent { cond: OwnerCond; promo: "service" | "discount"; perkLabel: string; perkCost: number; discount: number; lottery: boolean; cap: number; line: string; published: boolean; /** 한 번이라도 올린 적이 있다 */ made: boolean }
+export interface Plan { decided: boolean; open: boolean; until: string; /** 사장님이 예상한 테이블 수. 정하지 않았으면 지난 기록의 평균 */ guess: number | null }
 interface Entry { at: number | null; confirmedAt?: number; visitedAt?: number }
 interface S {
   v: 2;
@@ -27,6 +27,10 @@ interface S {
   offset: number;
   plan: Plan;
   my: MyEvent;
+  /** 사장님이 넣은 우리 가게 숫자 */
+  biz: Biz;
+  /** 우리 가게가 열어 본 날의 기록 */
+  log: Night[];
   selected: string | null;
   /** 사장님이 ‘드렸어요’를 누른 손님 */
   served: string[];
@@ -44,8 +48,10 @@ const fresh = (): S => ({
   entries: {},
   startedAt: null,
   offset: 0,
-  plan: { decided: false, open: true, until: "23:30" },
-  my: { cond: "hr", promo: "service", perkLabel: "떡볶이 1인분 서비스", perkCost: 4000, discount: 10, lottery: false, cap: 30, line: "경기 끝나도 불 켜 둘게요", published: false },
+  plan: { decided: false, open: true, until: "23:30", guess: null },
+  my: { cond: "hr", promo: "service", perkLabel: "떡볶이 1인분 서비스", perkCost: 4000, discount: 10, lottery: false, cap: 30, line: "경기 끝나도 불 켜 둘게요", published: false, made: false },
+  biz: BIZ0,
+  log: [],
   selected: "88",
   served: [],
 });
@@ -74,9 +80,9 @@ export interface EvView {
 const WATCH = new Set(EVENTS.filter((e) => e.watch).map((e) => e.id));
 const usedOf = (entries: Record<string, Entry>) => Object.keys(entries).filter((id) => !WATCH.has(id)).length;
 
-function myEv(m: MyEvent, until: string): Ev {
+function myEv(m: MyEvent, until: string, basic: string): Ev {
   const perk = m.promo === "discount" ? `${m.discount}% 할인` : m.perkLabel;
-  return { id: MY_SHOP.id, shop: MY_SHOP.shop, cat: MY_SHOP.cat, poster: "me", cond: m.cond, perk, basic: "어묵 국물 한 컵", until, base: MY_SHOP.base, cap: clampCap(m.cap), lottery: m.lottery ? { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 } : null, code: MY_SHOP.code, at: MY_SHOP.at, walk: MY_SHOP.walk };
+  return { id: MY_SHOP.id, shop: MY_SHOP.shop, cat: MY_SHOP.cat, poster: "me", cond: m.cond, perk, basic, until, base: MY_SHOP.base, cap: clampCap(m.cap), lottery: m.lottery ? { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 } : null, code: MY_SHOP.code, at: MY_SHOP.at, walk: MY_SHOP.walk };
 }
 
 function useStore() {
@@ -92,7 +98,7 @@ function useStore() {
           const f = fresh();
           // 지난번 경기가 방문 인증 시간까지 다 끝났으면 새 경기로 시작한다. 다시 왔을 때 모두 마감된 화면이 나오지 않게
           const done = typeof p.startedAt === "number" && (Date.now() - p.startedAt) / 1000 + (p.offset || 0) > GAME_LEN + ARRIVE_SEC;
-          setS({ ...f, ...p, my: { ...f.my, ...p.my }, ...(done ? { startedAt: null, offset: 0, entries: {}, served: [] } : {}) });
+          setS({ ...f, ...p, my: { ...f.my, ...p.my }, plan: { ...f.plan, ...p.plan }, biz: { ...f.biz, ...p.biz }, ...(done ? { startedAt: null, offset: 0, entries: {}, served: [] } : {}) });
         }
       }
     } catch {}
@@ -121,7 +127,7 @@ function useStore() {
     return Math.round(v * 10) / 10;
   }, [s.entries, tt]);
 
-  const events = useMemo(() => (s.my.published ? [...EVENTS, myEv(s.my, s.plan.until)] : EVENTS), [s.my, s.plan.until]);
+  const events = useMemo(() => (s.my.published ? [...EVENTS, myEv(s.my, s.plan.until, s.biz.basic)] : EVENTS), [s.my, s.plan.until, s.biz.basic]);
   const total = chancesFor(s.tickets.length, temp);
   const perTicket = chancesFor(1, temp);
   const used = usedOf(s.entries);
@@ -195,6 +201,17 @@ function useStore() {
     setTeam(team: string) { patch({ team }); },
     setPhone(phone: string) { patch({ phone }); },
     setPlan(p: Partial<Plan>) { setS((o) => ({ ...o, plan: { ...o.plan, ...p } })); },
+    /** 가게 숫자를 저장한다. 평소 마감이 늦어져 고른 시각이 맞지 않으면 고를 수 있는 시각으로 옮긴다 */
+    setBiz(p: Partial<Biz>) {
+      setS((o) => {
+        const biz = { ...o.biz, ...p }, can = untilsFor(biz.usual);
+        return { ...o, biz, plan: can.includes(o.plan.until) ? o.plan : { ...o.plan, until: can[0] } };
+      });
+    },
+    /** 오늘 결과를 우리 가게 기록에 남긴다. 같은 경기는 한 번만 */
+    logNight(n: Omit<Night, "id">) {
+      setS((o) => (o.startedAt === null || o.log.some((x) => x.id === o.startedAt) ? o : { ...o, log: [{ id: o.startedAt, ...n }, ...o.log].slice(0, 20), plan: { ...o.plan, guess: null } }));
+    },
     serve(id: string) { setS((o) => ({ ...o, served: o.served.includes(id) ? o.served.filter((x) => x !== id) : [...o.served, id] })); },
     /** 이벤트를 내린다. 경기가 시작되면 손님과 한 약속이라 내리지 못한다 */
     takeDown() {
@@ -205,7 +222,8 @@ function useStore() {
   };
 
   const alerts = events.map(view).filter((v) => v.stage === "confirm");
-  return { s, t: tt, temp, events, view, total, perTicket, used, left, act, alerts, loaded, condLabel: (c: Cond) => COND[c].label };
+  const guess = s.plan.guess ?? guessFrom(s.log);
+  return { s, guess, t: tt, temp, events, view, total, perTicket, used, left, act, alerts, loaded, condLabel: (c: Cond) => COND[c].label };
 }
 
 export type Store = ReturnType<typeof useStore>;

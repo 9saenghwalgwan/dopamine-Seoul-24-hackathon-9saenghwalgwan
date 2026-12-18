@@ -675,3 +675,80 @@ button.j-person:hover, .j-plist2 button:hover { background: #f7ecd0; }
 .j-ecard.watch { border-color: #a9cdf0; }
 .j-gather { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #e8f2fc; border: 1px solid #a9cdf0; font-size: 13px; line-height: 1.5; }
 .j-gather p { margin: 2px 0 0; }
+
+/* 사장님: 우리 가게 숫자, 열지 말지, 이벤트 짜기 */
+.j-own .j-field small { display: block; font-weight: 500; }
+.j-num { display: flex; align-items: center; gap: 8px; }
+.j-num input { flex: 1; min-width: 0; text-align: right; }
+.j-num i { font-style: normal; font-size: 16px; }
+.j-nums > .j-btn { margin-top: 20px; }
+.j-own .j-warn { color: #b3261e; font-weight: 700; margin-top: 8px; }
+.j-shopline { display: flex; align-items: center; gap: 12px; }
+.jd .j-own .j-shopline > p { flex: 1; margin: 0; }
+.j-shopline b, .j-shopline span { display: block; }
+.j-shopline span { font-size: 14px; color: #5f5440; }
+.j-shopline .j-btn { flex: none; min-height: 48px; font-size: 15px; padding: 0 14px; }
+.j-shopline.new { flex-wrap: wrap; background: #fff3cf; border-color: #e6c466; }
+.j-shopline.new > p { flex-basis: 100%; }
+.j-shopline.new .j-btn { width: 100%; }
+.j-times { display: grid; gap: 7px; }
+.j-times > p, .j-times > button { display: grid; grid-template-columns: 1.15fr .9fr 1.2fr; align-items: center; gap: 6px; text-align: center; }
+.jd .j-own .j-times > p { margin: 0; font-size: 13.5px; color: #5f5440; padding: 0 8px; }
+.j-times > button { min-height: 52px; padding: 6px 8px; border: 1.5px solid #cdbd95; border-radius: 12px; background: #fffaf0; font-size: 15.5px; }
+.j-times > button b { font-size: 17px; }
+.j-times > button.on, .j-odds button.on, .j-menu button.on { border-color: #c9540f; background: #fff1e4; box-shadow: 0 0 0 1.5px #c9540f; color: #a1430f; }
+.j-judge { margin: 18px 0 4px; padding: 14px 12px; border-radius: 14px; border: 1.5px solid; }
+.j-judge > * { display: block; }
+.j-judge em { font-style: normal; font-weight: 800; font-size: 16px; }
+.j-judge strong { font-size: 25px; font-weight: 900; line-height: 1.35; }
+.j-judge span { font-size: 15px; color: #332c1e; }
+.j-judge small { margin-top: 4px; }
+.j-judge.v-go { background: #eaf6e6; border-color: #8cc183; } .j-judge.v-go em, .j-judge.v-go strong { color: #22662c; }
+.j-judge.v-close { background: #fff3cf; border-color: #e0b13f; } .j-judge.v-close em, .j-judge.v-close strong { color: #7a5200; }
+.j-judge.v-rest { background: #fdeceb; border-color: #e0a09b; } .j-judge.v-rest em, .j-judge.v-rest strong { color: #a3231b; }
+.j-near li { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px dashed #ddcfa8; font-size: 15px; }
+.j-near li span { grid-column: 1; font-size: 14px; color: #5f5440; }
+.j-near li em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-weight: 800; }
+.jd .j-own .j-presets small.good { color: #22662c; font-weight: 700; }
+.jd .j-own .j-presets small.bad, .j-own td.bad { color: #a3231b; font-weight: 700; }
+.j-odds { display: grid; gap: 8px; }
+.j-odds button { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; align-items: center; min-height: 56px; padding: 9px 12px; border: 1.5px solid #cdbd95; border-radius: 12px; background: #fffaf0; text-align: left; }
+.j-odds b { font-size: 16.5px; }
+.j-odds i { grid-column: 1 / 3; height: 7px; border-radius: 4px; background: #ece0c0; overflow: hidden; }
+.j-odds u { display: block; height: 100%; background: #d9702a; border-radius: 4px; }
+.j-own [data-step] > .j-btn.big, .j-menu + .j-btn, .j-addmenu .j-btn { margin-top: 14px; }
+.jd .j-own .j-room { background: #eaf6e6; border-radius: 10px; padding: 10px 12px; }
+.j-menu { display: grid; gap: 8px; margin-top: 12px; }
+.j-menu li { display: flex; gap: 6px; }
+.j-menu li > button { min-height: 54px; padding: 8px 12px; border: 1.5px solid #cdbd95; border-radius: 12px; background: #fffaf0; text-align: left; flex: 1; }
+.j-menu li > button.del { flex: none; border-color: transparent; background: none; font-size: 14px; text-decoration: underline; color: #5f5440; }
+.j-menu b { display: block; font-size: 16.5px; }
+.j-addmenu { margin-top: 12px; padding: 4px 14px 14px; border: 1.5px dashed #cdbd95; border-radius: 12px; }
+.j-own .j-nightly { margin-top: 14px; }
+.j-nightly td:last-child { text-align: right; font-weight: 800; font-size: 16px; }
+.j-nightly th:last-child { text-align: right; }
+.j-nightly td small { display: block; }
+.j-fix { margin-top: 12px; padding: 12px; border-radius: 12px; background: #fff3cf; border: 1.5px solid #e0b13f; }
+.j-fix > b, .j-fix > span { display: block; }
+.j-fix > span { font-size: 14.5px; }
+.j-fix button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 8px; padding: 6px 12px; border: 1.5px solid #cdbd95; border-radius: 10px; background: #fff; font-size: 16px; font-weight: 800; text-align: left; }
+.j-fix em { font-style: normal; color: #22662c; white-space: nowrap; }
+.jd .j-own .j-sharetxt { white-space: pre-line; background: #fff; border: 1px solid #ddcfa8; border-radius: 10px; padding: 12px; font-size: 15px; margin: 0 0 12px; word-break: keep-all; overflow-wrap: anywhere; }
+.j-print { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body, .jd { background: #fff !important; }
+  body *, body *::before, body *::after { background-color: transparent; }
+  .jd .j-print { color: #241d10; }
+  body * { visibility: hidden; }
+  .jd .j-print, .jd .j-print * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .jd .j-print { display: grid; justify-items: center; gap: 12px; position: fixed; inset: 0; text-align: center; font-size: 19px; }
+  .j-print > b { font-size: 34px; }
+}
+.jd .j-own .j-presets small { display: block; }
+.j-decide > p { text-align: center; font-size: 15px; font-weight: 800; margin: 0 0 8px; }
+.j-decide > p.v-go { color: #22662c; } .j-decide > p.v-close { color: #7a5200; } .j-decide > p.v-rest { color: #a3231b; }
+.j-decide > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.j-decide > div .j-btn { margin: 0; }
+.j-own .j-card > p + .j-presets, .j-own .j-room + .j-menu, .j-own .j-room + .j-pick { margin-top: 12px; }
+.j-own .j-sum + .j-btn { margin-top: 14px; }
