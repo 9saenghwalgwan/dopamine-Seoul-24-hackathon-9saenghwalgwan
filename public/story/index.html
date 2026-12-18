@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>골목점등 | 1분 이야기</title>
+<meta name="description" content="야구 경기가 끝난 밤, 손님과 사장님이 골목에 불을 켜는 1분 이야기">
+<meta name="theme-color" content="#0b1720">
+<link rel="icon" href="../icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="story.css">
+<link rel="modulepreload" href="art.js"><link rel="modulepreload" href="world.js"><link rel="modulepreload" href="dome.js"><link rel="modulepreload" href="plan.js"><link rel="modulepreload" href="scenes.js"><link rel="modulepreload" href="sound.js">
+</head>
+<body>
+<main id="app" data-state="load">
+  <div id="stage">
+    <canvas id="cv" role="img" aria-label="골목점등 이야기. 관중석의 두 손님이 열 번째 삼진을 기다리고, 조건이 이뤄지자 골목 튀김집에서 처음 만난 팬들과 튀김을 나눠 먹는다. 일주일 전 사장님은 경기 날 더 늦게까지 열고 싶지만 혼자 열면 손님이 올지 걱정하다가, 이웃 가게와 예상 손님, 예상 매출을 보고 함께 연다. 마지막에는 서비스 구성을 보여 준다. 서버가 사장님에게 예상 손님과 매출을 알려 주고, 사장님이 이벤트를 걸고, 손님이 응모하고, 서버가 경기 기록으로 조건 달성을 알리면, 손님이 방문을 확정하고 가게에서 QR로 인증한다."></canvas>
+    <button id="hit" type="button" aria-label="재생"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M40 29v42l34-21z"/></svg></button>
+  </div>
+
+  <div id="words"><p id="sub"></p><p id="say" class="sr" aria-live="polite"></p></div>
+
+  <section id="intro" aria-label="시작">
+    <h1><span>골</span><span>목</span><span>점</span><span>등</span></h1>
+    <p>야구가 끝난 밤, 골목에 불이 켜지기까지</p>
+    <div class="row"><button id="start" type="button" class="big gold">1분 이야기 보기</button><button id="direct" type="button" class="big">바로 체험하기</button></div>
+    <small>소리를 켜면 더 재미있어요</small>
+  </section>
+
+  <section id="outro" aria-label="체험하기" inert>
+    <h2>이제, 당신이 켜 볼 차례</h2>
+    <div class="row">
+      <button id="asGuest" type="button" class="big go guest">
+        <svg class="go-ic" viewBox="0 0 64 64" aria-hidden="true"><rect x="15" y="4" width="34" height="56" rx="8" fill="#16222b" stroke="#0f1d26" stroke-width="3"/><rect x="20" y="10" width="24" height="44" rx="3" fill="#fff8ea"/><rect x="23" y="41" width="18" height="8" rx="4" fill="#e2702a"/><g class="ball"><circle cx="32" cy="26" r="9" fill="#fff" stroke="#0f1d26" stroke-width="2.6"/><path d="M26 20q4 6 0 12M38 20q-4 6 0 12" fill="none" stroke="#d8402f" stroke-width="1.8"/></g></svg>
+        <span><b>손님으로</b>응모해 보기</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8"/></svg></button>
+      <button id="asOwner" type="button" class="big gold go owner">
+        <svg class="go-ic" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="22" width="46" height="37" rx="3" fill="#7f4822" stroke="#0f1d26" stroke-width="3"/><g class="lamp"><rect x="14" y="34" width="19" height="18" rx="2" fill="#fff0b8" stroke="#0f1d26" stroke-width="2.4"/><rect x="38" y="34" width="12" height="25" rx="2" fill="#fff0b8" stroke="#0f1d26" stroke-width="2.4"/></g><path d="M9 8h46l5 16a6 6 0 0 1-11 2 6 6 0 0 1-11 0 6 6 0 0 1-12 0 6 6 0 0 1-11 0A6 6 0 0 1 4 24z" fill="#fff8ea" stroke="#0f1d26" stroke-width="3" stroke-linejoin="round"/><path d="M15 9.500h8l-1.500 17a6 6 0 0 1-7-.5L9.500 25zM31 9.500h8l2 15.500a6 6 0 0 1-9 1.500zM47 9.500h6.500l4.500 15a6 6 0 0 1-8 1.500z" fill="#e2402f"/></svg>
+        <span><b>사장님으로</b>가게 열어 보기</span><svg class="go-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8"/></svg></button>
+    </div>
+  </section>
+
+  <div id="tools">
+    <button id="mute" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>소리 켬</span></button>
+    <button id="cc" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="w" d="M4 6h16v12H4zM7.5 14.5h4M14 14.5h2.5M7.5 11h2"/></svg><span>자막 켬</span></button>
+    <button id="again" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="w" d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5V9h4.5"/></svg><span>다시 보기</span></button>
+    <button id="skip" type="button"><span>건너뛰기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z"/></svg></button>
+  </div>
+  <nav id="bar" aria-label="장면 이동"></nav>
+</main>
+<noscript>이 이야기는 자바스크립트를 켜야 볼 수 있어요. <a href="../app/">바로 체험하기</a></noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>
