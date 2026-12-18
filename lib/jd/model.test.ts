@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { applicants, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
+
+const ALL = Object.keys(COND) as Cond[];
+
+test("진행도는 조건 판정과 어긋나지 않는다", () => {
+  for (const c of ALL) for (let t = 0; t <= GAME_LEN + 1; t += 0.1) {
+    const p = progressOf(c, t);
+    assert.equal(p.now >= p.goal, resultOf(c, t) === "hit", `${c} ${t.toFixed(1)}초: ${p.text}`);
+  }
+});
+
+test("쌓이는 조건은 남은 개수를 보여 준다", () => {
+  assert.equal(progressOf("k5", null).text, "삼진 0/5 · 5개 남음");
+  assert.equal(progressOf("k5", 20).text, "삼진 3/5 · 2개 남음");
+  assert.equal(progressOf("k5", HIT_AT.k5!).text, "삼진 5/5 달성!");
+  assert.equal(progressOf("hits10", GAME_LEN).text, "안타 7/10에서 경기 끝");
+});
+
+test("확정 시간은 어느 조건이든 경기가 끝난 뒤까지 열려 있다", () => {
+  for (const c of ALL) if (HIT_AT[c] !== undefined) assert.ok(CONFIRM_UNTIL > GAME_LEN && CONFIRM_UNTIL > HIT_AT[c]!);
+});
+
+test("확률은 0과 1 사이이고, 처음 추천하는 삼진이 가장 높다", () => {
+  for (const c of ALL) assert.ok(ODDS[c] > 0 && ODDS[c] < 1);
+  assert.equal(Math.max(...ALL.map((c) => ODDS[c])), ODDS.k5);
+  assert.equal(oddsText("sb"), "10경기 중 약 1번");
+});
+
+test("예시 이벤트: 업종과 조건이 빠짐없이 있고, 코드는 겹치지 않고, 주류가 없다", () => {
+  for (const c of CATS) assert.ok(EVENTS.filter((e) => e.cat === c).length >= 2, c);
+  for (const c of ALL) assert.ok(EVENTS.some((e) => e.cond === c), c);
+  const codes = [...EVENTS.map((e) => e.code), MY_SHOP.code], ids = [...EVENTS.map((e) => e.id), MY_SHOP.id];
+  assert.equal(new Set(codes).size, codes.length);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const e of EVENTS) {
+    assert.doesNotMatch(`${e.perk} ${e.basic} ${e.lottery?.label ?? ""}`, /맥주|소주|막걸리|하이볼|와인/);
+    if (e.lottery) assert.match(e.lottery.label, /최대 5만 원/);
+  }
+});
+
+test("선착순 정원: 넘치지 않고 줄지 않으며, 시작 전에도 마감된 곳과 남은 곳이 함께 있다", () => {
+  for (const e of EVENTS) for (const mine of [false, true]) {
+    let prev = applicants(e.base, null, mine, e.cap);
+    for (let t = 0; t <= GAME_LEN; t += 0.5) {
+      const n = applicants(e.base, t, mine, e.cap);
+      assert.ok(n <= e.cap && n >= prev, `${e.shop} ${t}초 ${n}/${e.cap}`);
+      prev = n;
+    }
+  }
+  const full = (t: number | null) => EVENTS.filter((e) => applicants(e.base, t, false, e.cap) >= e.cap).length;
+  assert.ok(full(null) >= 1 && full(null) < full(DEADLINE) && full(DEADLINE) < EVENTS.length);
+  assert.deepEqual([0, -3, 4, 30, 999, NaN].map(clampCap), [5, 5, 5, 30, 100, 5]);
+});
+
+test("조건 문구는 홈팀 기준이고, 다른 팀 팬에게는 '우리 팀'이라고 하지 않는다", () => {
+  for (const c of ALL) assert.match(COND[c].label, /^홈팀/);
+  const texts = [...scenesUntil(GAME_LEN), ...playsUntil(GAME_LEN)].map((f) => f.text);
+  assert.ok(texts.some((x) => x.includes("우리 팀")));
+  for (const x of texts) {
+    assert.doesNotMatch(sceneFor(x, AWAY), /우리 (팀|투수)/);
+    assert.equal(sceneFor(x, HOME), x);
+  }
+  assert.equal(sceneFor("우리 팀이 이겼습니다!", AWAY), "홈팀이 이겼습니다!");
+});
+
+test("예시 이벤트마다 가격이 있고, 추가 추첨은 당첨 인원과 상한을 카드에도 적는다", () => {
+  for (const e of EVENTS) {
+    assert.match(e.menu, /\d원/, e.shop);
+    if (e.lottery) { assert.match(e.lottery.short, /최대 5만 원/); assert.ok(e.lottery.label.includes(`${e.lottery.winners}명`)); }
+  }
+});
+
+test("응모권: 기본 1장, 첫 표는 기본을 대신해 3장, 다음 표부터 3장씩 는다", () => {
+  assert.deepEqual([0, 1, 2].map((n) => chancesFor(n, 36.5)), [1, 3, 6]);
+  assert.equal(chancesFor(1, 34.5), 2);
+});

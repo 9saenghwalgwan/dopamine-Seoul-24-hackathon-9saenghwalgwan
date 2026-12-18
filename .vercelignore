@@ -1,0 +1,6 @@
+AGENTS.md
+out
+.next
+node_modules
+*.tsbuildinfo
+**/*.test.ts
