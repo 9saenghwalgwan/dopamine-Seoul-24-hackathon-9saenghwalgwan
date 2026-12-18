@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>골목점등 | 1분 이야기</title>
-<meta name="description" content="야구 경기가 끝난 밤, 손님과 사장님이 골목에 불을 켜는 1분 이야기">
+<title>골목점등 | 이야기</title>
+<meta name="description" content="야구 경기가 끝난 밤, 손님과 사장님이 골목에 불을 켜는 이야기와, 쿠폰이 아니라 기대감을 파는 이유">
 <meta name="theme-color" content="#0b1720">
 <link rel="icon" href="../icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
 <link rel="stylesheet" href="story.css">
 <link rel="modulepreload" href="art.js"><link rel="modulepreload" href="world.js"><link rel="modulepreload" href="dome.js"><link rel="modulepreload" href="plan.js"><link rel="modulepreload" href="scenes.js"><link rel="modulepreload" href="sound.js">
+<link rel="modulepreload" href="ball/scenes2.js"><link rel="modulepreload" href="ball/kit.js"><link rel="modulepreload" href="ball/world2.js"><link rel="modulepreload" href="ball/world.js"><link rel="modulepreload" href="ball/dome.js"><link rel="modulepreload" href="ball/part1.js"><link rel="modulepreload" href="ball/part2.js"><link rel="modulepreload" href="ball/part3.js"><link rel="modulepreload" href="ball/part4.js"><link rel="modulepreload" href="ball/part5.js"><link rel="modulepreload" href="ball/part6.js"><link rel="modulepreload" href="ball/part7.js"><link rel="modulepreload" href="ball/part8.js"><link rel="modulepreload" href="ball/sound2.js"><link rel="modulepreload" href="ball/chars.js">
 </head>
 <body>
 <main id="app" data-state="load">
   <div id="stage">
-    <canvas id="cv" role="img" aria-label="골목점등 이야기. 관중석의 두 손님이 열 번째 삼진을 기다리고, 조건이 이뤄지자 골목 튀김집에서 처음 만난 팬들과 튀김을 나눠 먹는다. 일주일 전 사장님은 경기 날 더 늦게까지 열고 싶지만 혼자 열면 손님이 올지 걱정하다가, 이웃 가게와 예상 손님, 예상 매출을 보고 함께 연다. 마지막에는 서비스 구성을 보여 준다. 서버가 사장님에게 예상 손님과 매출을 알려 주고, 사장님이 이벤트를 걸고, 손님이 응모하고, 서버가 경기 기록으로 조건 달성을 알리면, 손님이 방문을 확정하고 가게에서 QR로 인증한다."></canvas>
+    <canvas id="cv" role="img" aria-label="골목점등 이야기. 관중석의 두 손님이 열 번째 삼진을 기다리고, 조건이 이뤄지자 골목 튀김집에서 처음 만난 팬들과 튀김을 나눠 먹는다. 일주일 전 사장님은 경기 날 더 늦게까지 열고 싶지만 혼자 열면 손님이 올지 걱정하다가, 이웃 가게와 예상 손님, 예상 매출을 보고 함께 연다. 이어서 쿠폰이 아니라 기대감을 파는 이유와 사업 구조, 동네의 예상 매출, 비시즌 모임을 보여 준다. 마지막에는 서비스 구성을 보여 준다. 서버가 사장님에게 예상 손님과 매출을 알려 주고, 사장님이 이벤트를 걸고, 손님이 응모하고, 서버가 경기 기록으로 조건 달성을 알리면, 손님이 방문을 확정하고 가게에서 QR로 인증한다."></canvas>
     <button id="hit" type="button" aria-label="재생"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M40 29v42l34-21z"/></svg></button>
   </div>
 
@@ -24,8 +25,8 @@
   <section id="intro" aria-label="시작">
     <h1><span>골</span><span>목</span><span>점</span><span>등</span></h1>
     <p>야구가 끝난 밤, 골목에 불이 켜지기까지</p>
-    <div class="row"><button id="start" type="button" class="big gold">1분 이야기 보기</button><button id="direct" type="button" class="big">바로 체험하기</button></div>
-    <small>소리를 켜면 더 재미있어요</small>
+    <div class="row"><button id="start" type="button" class="big gold">이야기 보기</button><button id="direct" type="button" class="big">바로 체험하기</button></div>
+    <small>2분 30초 · 소리를 켜면 더 재미있어요</small>
   </section>
 
   <section id="outro" aria-label="체험하기" inert>

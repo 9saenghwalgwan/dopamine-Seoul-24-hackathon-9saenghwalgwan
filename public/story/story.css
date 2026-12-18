@@ -37,7 +37,12 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 #bar i { display: block; height: 6px; border-radius: 3px; background: var(--gold); transform-origin: left; transform: scaleX(0); }
 #bar button { background: linear-gradient(rgba(255, 248, 234, .3), rgba(255, 248, 234, .3)) center / 100% 6px no-repeat; }
 #bar button:hover { background-size: 100% 12px; }
+#bar .part { margin-left: 10px; }
 [data-state=start] #bar { display: none; }
+/* 공 하나가 나오는 동안에는 손을 떼면 조작 버튼이 사라져 그림을 가리지 않는다 */
+#tools { transition: opacity .25s; }
+.still #tools:not(:focus-within) { opacity: 0; }
+.still #hit { cursor: none; }
 
 /* 시작과 끝 */
 #intro, #outro { position: absolute; left: 0; right: 0; display: grid; justify-items: center; text-align: center; padding: 0 18px; transition: opacity .45s, visibility .45s; }
