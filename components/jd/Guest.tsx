@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { SOURCES } from "@/lib/data";
 import { CrowdTip } from "./Crowd";
+import { LiveGame } from "./Live";
 import {
-  ARRIVE_SEC, AWAY, CATS, COND, CONFIRM_SEC, DEADLINE, FEW, GAME_LEN, HOME, ME_ID, TEAMS, clockAt, crowd, frameAt, inningText, playsUntil, progressOf, sceneFor, scenesUntil, type Cat, type Cond,
+  ARRIVE_SEC, CATS, COND, CONFIRM_SEC, FEW, GAME_LEN, HOME, ME_ID, TEAMS, crowd, progressOf, type Cat, type Cond,
 } from "@/lib/jd/model";
 import { mapKind } from "@/lib/jd/mapEngine";
 import { useJd, type EvView, type Stage } from "@/lib/jd/store";
@@ -113,7 +114,7 @@ export function EventDetail({ v, web, onClose }: { v: EvView | null; web?: boole
         <li>조건이 이뤄지면 <b>경기가 끝나고 30분</b>(시연 {CONFIRM_SEC}초)까지 확정할 수 있어요. 그 안에 확정하면 조건 혜택 대상이에요. 경기 뒤 <b>1시간 안</b>(시연 {ARRIVE_SEC / 60}분)에 가게 QR로 인증해요.</li>
         <li>확정하고 오지 않으면 단골 온도가 2.0도 내려가요.</li>
       </ul>
-      {t === null && <p className="j-muted">경기가 아직 시작하지 않았어요. ‘내 이벤트’에서 가상 경기를 시작할 수 있어요.</p>}
+      {t === null && <p className="j-muted">경기가 아직 시작하지 않았어요. ‘경기 모의 시작’을 누르면 가상 경기가 중계돼요.</p>}
       <QrDialog open={scan} v={v} web={web} onClose={() => setScan(false)} />
     </Modal>
   );
@@ -253,53 +254,13 @@ export function EventList({ views, onOpen, web }: { views: EvView[]; onOpen: (id
   );
 }
 
-/* ---------- 경기 카드 ---------- */
-export function GameCard({ compact }: { compact?: boolean }) {
-  const { s, t, act } = useJd();
-  const [detail, setDetail] = useState(false);
-  const f = frameAt(t);
-  const over = t !== null && t >= GAME_LEN;
-  const scenes = scenesUntil(t).slice().reverse();
-  // 사장님 화면은 홈팀 기준 그대로, 손님 화면은 고른 응원 팀에 맞춘다
-  const say = (text: string) => (s.owner ? text : sceneFor(text, s.team));
-  const mark = (team: string) => (!s.owner && s.team === team ? " (응원)" : "");
-  return (
-    <section className="j-game">
-      <div className="j-gh"><b>가상 경기</b><Demo>지난 경기 날 · 시연용</Demo><span className="j-clock">{clockAt(t)}</span></div>
-      <div className="j-score">
-        <div><small>원정{mark(AWAY)}</small><b>{AWAY}</b><strong>{t === null ? 0 : f.away}</strong></div>
-        <div className="mid"><span className={t !== null && !over ? "live" : ""}>{inningText(t)}</span>{t !== null && !over && <small>{f.outs}아웃 · {f.balls}B {f.strikes}S</small>}</div>
-        <div><small>홈{mark(HOME)}</small><b>{HOME}</b><strong>{t === null ? 0 : f.home}</strong></div>
-      </div>
-      <div className="j-gbtn">
-        {t === null && <button type="button" className="j-btn big" onClick={act.start}>▶ 경기 시작 (19:00)</button>}
-        {t !== null && !over && <><button type="button" className="j-btn" onClick={act.skip}>다음 장면 ⏭</button><button type="button" className="j-btn ghost" onClick={act.toEnd}>경기 끝으로</button></>}
-        {over && <><button type="button" className="j-btn ghost" onClick={act.skip}>시간 1분 빨리 감기</button><button type="button" className="j-btn ghost" onClick={act.restartGame}>경기·응모 다시 하기</button></>}
-      </div>
-      {t !== null && t < DEADLINE && <p className="j-note">1회말이 끝나면 응모가 마감돼요.</p>}
-      {!compact && (
-        <>
-          <ul className="j-log">
-            {scenes.length === 0 && <li className="j-muted">경기가 시작하면 주요 장면이 여기에 쌓여요.</li>}
-            {scenes.slice(0, 6).map((x) => <li key={x.t} className={x.big ? "big" : ""}><span>{x.inning}회{x.top ? "초" : "말"}</span>{say(x.text)}</li>)}
-          </ul>
-          {t !== null && (
-            <button type="button" className="j-link" onClick={() => setDetail((d) => !d)}>{detail ? "중계 접기" : "타석별 문자 중계 보기"}</button>
-          )}
-          {detail && <ul className="j-log small">{playsUntil(t).slice(-14).reverse().map((x) => <li key={x.t}><span>{x.inning}회{x.top ? "초" : "말"}</span>{say(x.text)}</li>)}</ul>}
-        </>
-      )}
-    </section>
-  );
-}
-
 /* ---------- 내 이벤트 ---------- */
 export function MineScreen({ onOpen, web }: { onOpen: (id: string) => void; web?: boolean }) {
   const { events, view, act } = useJd();
   const mine = events.map(view).filter((v) => v.mine);
   return (
     <div className={web ? "j-cols" : ""}>
-      <div><GameCard /><CrowdTip /></div>
+      <div><LiveGame /><CrowdTip /></div>
       <div>
         <h2 className="j-h2">내 응모 ({mine.length})</h2>
         {mine.length === 0 && (

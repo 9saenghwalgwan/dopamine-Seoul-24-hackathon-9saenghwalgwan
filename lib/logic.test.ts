@@ -124,7 +124,7 @@ test("중계: 홈런은 풀카운트 2아웃 1, 2루에서 4번 타자가 친다
   assert.deepEqual([p.order, p.balls, p.strikes, p.outs, p.bases, p.home, p.away], [4, 3, 2, 2, [true, true, false], 1, 3]);
   assert.deepEqual([FRAMES[i].home, FRAMES[i].away, FRAMES[i].bases], [4, 3, [false, false, false]]);
   assert.equal(FRAMES.at(-1)!.ourK, 9);
-  assert.equal(GAME_LENGTH > 60 && GAME_LENGTH < 80, true);
+  assert.equal(GAME_LENGTH > 90 && GAME_LENGTH < 100, true);
 });
 test("'다음 장면'은 열 번 남짓이면 끝까지 간다", () => {
   let t = 0;

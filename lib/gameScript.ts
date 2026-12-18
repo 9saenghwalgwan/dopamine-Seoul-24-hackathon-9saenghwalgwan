@@ -34,7 +34,7 @@ const SCENES: Record<string, { text: string; big?: boolean }> = {
 };
 
 /** 화면에 머무는 시간(초) */
-const HOLD = { start: 1.2, up: 0.9, pitch: 0.85, result: 1.5, scene: 2, fast: 0.22, change: 0.35 };
+const HOLD = { start: 1.2, up: 0.9, pitch: 0.85, result: 1.5, scene: 2, fast: 0.5, change: 0.7 };
 
 export type Call = "B" | "C" | "W" | "F" | "X";
 export interface Pitch { call: Call; type: string; speed: number; x: number; y: number }

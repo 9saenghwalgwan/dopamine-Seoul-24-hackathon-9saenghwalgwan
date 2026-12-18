@@ -149,6 +149,44 @@ export function progressOf(c: Cond, t: number | null): Progress {
   return { now, goal: 1, bar: false, text: r === "hit" ? `${name} 달성!` : r === "miss" ? `${name} 없이 경기 끝` : `${name} 1개면 달성` };
 }
 
+/* ---------- 문자 중계 ---------- */
+/** 가상 선수. 실제 선수와 겹치지 않게 빛(홈)과 물가(원정)에서 따온 이름만 쓴다 */
+export interface Batter { name: string; pos: string }
+const lineup = (s: string): Batter[] => s.split(", ").map((x) => { const [name, pos] = x.split(" "); return { name, pos }; });
+export const LINEUP = {
+  home: lineup("번개발 중견수, 천둥이 2루수, 불빛나 좌익수, 한방만 지명타자, 등불이 1루수, 전등대 3루수, 반짝임 우익수, 별밤지 포수, 달빛찬 유격수"),
+  away: lineup("물결찬 중견수, 조약돌 2루수, 노을빛 좌익수, 큰파도 1루수, 강바람 지명타자, 나루터 우익수, 다리건 3루수, 갈대숲 포수, 오리배 유격수"),
+};
+export const PITCHER = { home: "번쩍투", away: "물수제" };
+export const batterOf = (f: Frame): Batter => LINEUP[f.top ? "away" : "home"][f.order - 1];
+/** 투구와 타석을 보여 줄 수 있는 장면인지(공격 교대, 시작, 끝은 아니다) */
+export const atBat = (f: Frame) => f.kind === "up" || f.kind === "pitch" || f.kind === "result" || f.kind === "fast";
+/** 중계 글의 '4번 타자'를 타자 이름으로 바꾼다 */
+export const playText = (f: Frame) => {
+  const who = `${f.order}번 ${batterOf(f).name}`;
+  return f.text === `${f.order}번 타자가 들어섭니다` ? `${who}, 타석에 들어섭니다` : f.text.replace(`${f.order}번 타자,`, `${who},`);
+};
+/** 지금 타자의 오늘 성적. 볼넷은 타수에 넣지 않는다 */
+export function batterToday(f: Frame): string {
+  const done = FRAMES.filter((x) => x.t <= f.t && (x.kind === "result" || x.kind === "fast") && x.top === f.top && x.order === f.order).map((x) => x.half.at(-1)!.outcome);
+  if (!done.length) return "오늘 첫 타석";
+  const hits = done.filter((o) => o === "S" || o === "D" || o === "HR").length, walks = done.filter((o) => o === "BB").length;
+  return `오늘 ${done.length - walks}타수 ${hits}안타${walks ? ` ${walks}볼넷` : ""}`;
+}
+/** 지금 경기 상황이 조건에 얼마나 가까운지. 아직 이뤄지지 않았고 경기 중일 때만 나온다 */
+export function chaseOf(c: Cond, t: number | null): string {
+  if (t === null || resultOf(c, t) !== "waiting") return "";
+  const f = frameAt(t), ours = !f.top;
+  if (c === "k5") return ours ? "홈팀 공격 중 · 다음 수비 때 이어져요" : f.kind === "pitch" && f.strikes === 2 ? "2스트라이크! 하나만 더 잡으면 삼진" : "홈팀 수비 중 · 지금이 기회예요";
+  if (c === "hits10") return ours ? "홈팀 공격 중 · 지금이 기회예요" : "홈팀 수비 중 · 다음 공격 때 이어져요";
+  if (c === "hr") {
+    const left = (4 - f.homeUp + 9) % 9, who = `4번 ${LINEUP.home[3].name}`;
+    return left > 0 ? `${who} 타석까지 ${left}명` : ours ? `지금 ${who} 타석이에요!` : `다음 공격은 ${who}부터예요`;
+  }
+  if (c === "sb") return ours && f.bases[0] && !f.bases[1] ? "지금 1루에 주자가 있어요!" : "1루에 주자가 나가면 기회예요";
+  return "경기가 끝나면 정해져요";
+}
+
 /* ---------- 조건별 달성 확률 (사장님 기획 참고) ---------- */
 /**
  * 고척 홈팀의 2026 정규시즌 기록(KBO 홈페이지, 2026-12-18 확인)으로 어림한 값.

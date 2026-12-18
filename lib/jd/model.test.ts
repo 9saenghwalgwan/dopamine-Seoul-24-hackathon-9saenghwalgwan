@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applicants, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
+import { FRAMES } from "../gameScript.ts";
+import { LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
 
 const ALL = Object.keys(COND) as Cond[];
 
@@ -75,4 +76,37 @@ test("예시 이벤트마다 가격이 있고, 추가 추첨은 당첨 인원과
 test("응모권: 기본 1장, 첫 표는 기본을 대신해 3장, 다음 표부터 3장씩 는다", () => {
   assert.deepEqual([0, 1, 2].map((n) => chancesFor(n, 36.5)), [1, 3, 6]);
   assert.equal(chancesFor(1, 34.5), 2);
+});
+
+test("중계: 타자는 팀마다 아홉 명이고 이름이 겹치지 않으며, 글에는 이름이 나온다", () => {
+  const all = [...LINEUP.home, ...LINEUP.away];
+  assert.equal(LINEUP.home.length, 9);
+  assert.equal(LINEUP.away.length, 9);
+  assert.equal(new Set(all.map((b) => b.name)).size, 18);
+  for (const f of FRAMES.filter(atBat)) {
+    assert.ok(batterOf(f).name);
+    if (!f.scene) assert.doesNotMatch(playText(f), /번 타자/);
+    if (f.kind === "up" && !f.scene) assert.ok(playText(f).includes(batterOf(f).name));
+  }
+});
+
+test("중계: 타자의 오늘 안타를 더하면 팀 안타와 같다", () => {
+  const last = new Map<string, string>();
+  for (const f of FRAMES) if (f.kind === "result" || f.kind === "fast") last.set(`${f.top}${f.order}`, batterToday(f));
+  const sum = (top: boolean) => [...last].filter(([k]) => k.startsWith(String(top))).reduce((a, [, v]) => a + Number(v.match(/(\d+)안타/)![1]), 0);
+  assert.equal(sum(true), FRAMES.at(-1)!.total.away.h);
+  assert.equal(sum(false), FRAMES.at(-1)!.total.home.h);
+});
+
+test("중계: 조건 안내는 경기 중에 아직 안 이뤄졌을 때만 나온다", () => {
+  for (const c of ALL) {
+    assert.equal(chaseOf(c, null), "");
+    for (const f of FRAMES) assert.equal(chaseOf(c, f.t) !== "", resultOf(c, f.t) === "waiting", `${c} ${f.t}`);
+  }
+  const hr = FRAMES.find((f) => f.hit.includes("hr"))!;
+  assert.match(chaseOf("hr", frameAt(hr.t - 0.5).t), /지금 4번 한방만 타석/);
+});
+
+test("중계: 어떤 타석도 화면 갱신(0.25초)보다 빨리 지나가지 않는다", () => {
+  FRAMES.slice(1).forEach((f, i) => assert.ok(f.t - FRAMES[i].t >= 0.4, `${FRAMES[i].t}초`));
 });

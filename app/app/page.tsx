@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { EventDetail, EventList, MineScreen, ProfileScreen, TicketBar, TicketForm } from "@/components/jd/Guest";
+import { LiveBar } from "@/components/jd/Live";
 import { MapView } from "@/components/jd/MapView";
 import { GuestsScreen, MakeScreen, PrepScreen, ResultScreen } from "@/components/jd/Owner";
 import { Avatar, Ic, Lantern, Modal } from "@/components/jd/parts";
@@ -125,6 +126,7 @@ function AppShell({ view, setView }: { view: View; setView: (v: View) => void })
             <span className="j-hr"><Avatar /><button type="button" className="j-bell" onClick={() => act.setTab("mine")} aria-label={`알림 ${alerts.length}개`}>{Ic.bell()}{alerts.length > 0 && <u>{alerts.length}</u>}</button></span>
           </header>
           <div className="j-row2"><GameChip /><OwnerToggle /></div>
+          <LiveBar />
           <div className="j-mapbox"><MapView views={views} sc0={0.48} c0={[1035, 795]} onPick={pick} /></div>
           <section className="j-sheet">
             <span className="j-grab" />
@@ -181,6 +183,7 @@ function WebShell({ view, setView }: { view: View; setView: (v: View) => void })
         <>
           <section className="j-lst">
             <div className="j-lh"><h1>고척스카이돔 주변 골목 이벤트</h1><span className="j-chip sm">오늘 경기 19:00</span></div>
+            <LiveBar />
             <EventList views={views} onOpen={pick} web />
             <TicketForm />
           </section>

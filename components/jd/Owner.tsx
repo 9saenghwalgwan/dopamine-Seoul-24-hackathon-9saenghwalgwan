@@ -6,7 +6,7 @@ import {
 } from "@/lib/jd/model";
 import { useJd } from "@/lib/jd/store";
 import { CrowdCard } from "./Crowd";
-import { GameCard } from "./Guest";
+import { LiveGame } from "./Live";
 import { Demo, Face, Poster } from "./parts";
 
 const TAGS = { s: "예시값 · 검증 필요" };
@@ -226,7 +226,7 @@ export function GuestsScreen({ web }: { web?: boolean }) {
   return (
     <div className={web ? "j-cols" : ""}>
       <div>
-        <GameCard compact />
+        <LiveGame compact />
         <div className="j-kpis three">
           <div><small>응모 / 정원</small><b>{v.count}/{v.ev.cap}명</b></div>
           <div className="hl"><small>방문 확정 = 예상 손님</small><b>{confirmed}명</b></div>
@@ -274,7 +274,7 @@ export function ResultScreen({ web }: { web?: boolean }) {
     <div className={web ? "j-cols" : ""}>
       <div>
         {!over && <div className="j-note">경기가 끝나면 결과가 확정돼요. 지금은 진행 중인 값이에요.</div>}
-        <GameCard compact />
+        <LiveGame compact />
         <section className="j-card">
           <h3>오늘 결과 <Demo>{TAGS.s}</Demo></h3>
           <div className="j-kpis">
