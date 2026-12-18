@@ -102,7 +102,7 @@ function CondRow({ cond, title, v }: { cond: Cond; title: string; v?: EvView }) 
       <i role="progressbar" aria-label={`${COND[cond].short} 진행도`} aria-valuemin={0} aria-valuemax={p.goal} aria-valuenow={p.now}><b style={{ width: `${(p.now / p.goal) * 100}%` }} /></i>
       {v?.stage === "confirm" && <button type="button" className="j-btn hot sm" onClick={() => act.confirm(v.ev.id)}>방문 확정 ({v.left}초)</button>}
       {basic && <small>괜찮아요. 방문하면 기본 혜택({v.ev.basic})은 받아요.</small>}
-      {v?.confirmed && !v.visited && <small className="ok">✓ 방문 확정함</small>}
+      {v?.confirmed && !v.visited && <small className="ok">✓ {v.ev.watch ? "같이 보기 신청함" : "방문 확정함"}</small>}
     </li>
   );
 }
@@ -147,7 +147,7 @@ export function LiveGame() {
         {live && <><button type="button" className="j-btn" onClick={act.skip}>다음 장면 ⏭</button><button type="button" className="j-btn ghost" onClick={act.toEnd}>경기 끝으로</button></>}
         {over && <><button type="button" className="j-btn ghost" onClick={act.skip}>시간 1분 빨리 감기</button><button type="button" className="j-btn ghost" onClick={act.restartGame}>경기·응모 다시 하기</button></>}
       </div>
-      {t === null && <p className="j-muted">3시간 경기를 약 {Math.round(GAME_LEN / 10) * 10}초로 줄여 보여 줘요. 팀과 선수는 모두 가상이에요.</p>}
+      {t === null && <p className="j-muted">3시간 경기를 약 {Math.round(GAME_LEN / 10) * 10}초로 줄여 보여 줘요. 팀과 경기 기록은 모두 지어낸 거예요.</p>}
       {t !== null && t < DEADLINE && <div className="j-note">1회말이 끝나면 응모가 마감돼요. ‘늦참 환영’ 가게는 경기가 끝난 뒤에도 받아요.</div>}
       <>
           {live && <AtBat f={f} />}
@@ -179,7 +179,7 @@ export function LiveBar() {
       </div>
     );
   }
-  const mine = events.map(view).filter((v) => v.mine && !v.visited);
+  const mine = events.map(view).filter((v) => v.mine && (!v.visited || v.ev.watch));
   // 응모한 조건 중 아직 기다리는 것을 먼저 보여 준다
   const v = mine.find((x) => x.result === "waiting") ?? mine[0];
   const b = batterOf(f);

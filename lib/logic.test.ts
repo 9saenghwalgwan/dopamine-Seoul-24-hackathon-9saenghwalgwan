@@ -26,14 +26,14 @@ test("참여 30명이면 10명과 5명이 온다고 본다", () => {
   assert.equal(expectedVisitors(30, true), 10);
   assert.equal(expectedVisitors(30, false), 5);
 });
-test("가상 경기: 홈런은 이뤄지고 5득점과 삼진 10개는 안 이뤄진다", () => {
+test("가상 경기: 홈런과 삼진 10개는 이뤄지고 5득점은 안 이뤄진다", () => {
   const hr = hitTime("hr")!;
   assert.equal(resultOf("hr", null), "waiting");
   assert.equal(resultOf("hr", hr - 0.1), "waiting");
   assert.equal(resultOf("hr", hr), "hit");
   assert.equal(resultOf("run5", GAME_LENGTH - 1), "waiting");
   assert.equal(resultOf("run5", GAME_LENGTH), "miss");
-  assert.equal(resultOf("k10", 999), "miss");
+  assert.equal(resultOf("k10", 999), "hit");
   assert.equal(resultOf("win", GAME_LENGTH), "hit");
   assert.equal(gameAt(GAME_LENGTH).clock, "21:30");
   assert.equal(nextPlayAt(GAME_LENGTH), GAME_LENGTH);
@@ -123,7 +123,7 @@ test("중계: 홈런은 풀카운트 2아웃 1, 2루에서 4번 타자가 친다
   const p = FRAMES[i - 1];
   assert.deepEqual([p.order, p.balls, p.strikes, p.outs, p.bases, p.home, p.away], [4, 3, 2, 2, [true, true, false], 1, 3]);
   assert.deepEqual([FRAMES[i].home, FRAMES[i].away, FRAMES[i].bases], [4, 3, [false, false, false]]);
-  assert.equal(FRAMES.at(-1)!.ourK, 9);
+  assert.equal(FRAMES.at(-1)!.ourK, 10);
   assert.equal(GAME_LENGTH > 90 && GAME_LENGTH < 100, true);
 });
 test("'다음 장면'은 열 번 남짓이면 끝까지 간다", () => {

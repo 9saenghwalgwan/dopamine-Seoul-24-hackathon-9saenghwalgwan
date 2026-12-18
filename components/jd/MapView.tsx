@@ -93,10 +93,10 @@ export function MapView({ views, sc0, c0, labels, route, onPick, toast = true }:
             <button
               key={v.ev.id}
               type="button"
-              className={`j-mk${s.selected === v.ev.id ? " on" : ""}${v.stage === "full" || v.stage === "closed" ? " full" : ""}`}
+              className={`j-mk${v.ev.watch ? " watch" : ""}${s.selected === v.ev.id ? " on" : ""}${v.stage === "full" || v.stage === "closed" ? " full" : ""}`}
               style={{ left: p[0], top: p[1] }}
               onClick={() => onPick(v.ev.id)}
-              aria-label={`${v.ev.shop} ${v.ev.full ? "예시 이벤트(참여 전)" : "이벤트"}: ${COND[v.ev.cond].label} ${v.ev.perk}${v.stage === "full" ? ", 정원 마감" : v.stage === "closed" ? ", 응모 마감" : v.ev.late ? ", 늦참 환영" : ""}`}
+              aria-label={`${v.ev.shop} ${v.ev.full ? "예시 이벤트(참여 전)" : "이벤트"}:${v.ev.watch ? " 같이 보는 밤," : ""} ${COND[v.ev.cond].label} ${v.ev.perk}${v.stage === "full" ? ", 정원 마감" : v.stage === "closed" ? ", 응모 마감" : v.ev.late ? ", 늦참 환영" : ""}`}
             >
               <Marker p={v.ev.poster} w={labels ? 40 : 38} label={labels ? v.ev.shop : undefined} line={v.ev.id === "me" ? s.my.line : undefined} cond={v.ev.cond} />
             </button>

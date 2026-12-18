@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { FORECAST, NIGHT_SHARE } from "@/lib/data";
 import {
-  ARRIVE_SEC, CAP_MAX, CAP_MIN, COND, GAME_LEN, ME_ID, MY_SHOP, ODDS, ODDS_SRC, PAST, PROFIT0, VISIT, breakEven, clampCap, crowd, frameAt, inningText, oddsText, oddsTip, progressOf, won, type Cond,
+  ARRIVE_SEC, CAP_MAX, CAP_MIN, COND, GAME_LEN, ME_ID, MY_SHOP, ODDS, ODDS_SRC, OWNER_CONDS, PAST, PROFIT0, VISIT, breakEven, clampCap, crowd, frameAt, inningText, oddsText, oddsTip, progressOf, won, type OwnerCond,
 } from "@/lib/jd/model";
 import { useJd } from "@/lib/jd/store";
 import { Mascot } from "./Brand";
@@ -14,7 +14,7 @@ import { Demo, Face, Fold, Ic, Modal, Poster } from "./parts";
 
 const BASIC = "어묵 국물 한 컵";
 /** 조건이 어떻게 됐는지 사장님께 하는 말 */
-const SAY: Record<Cond, { wait: string; hit: string; miss: string }> = {
+const SAY: Record<OwnerCond, { wait: string; hit: string; miss: string }> = {
   hr: { wait: "홈런 아직이에요", hit: "홈런 나왔어요!", miss: "홈런 없이 끝났어요" },
   hits10: { wait: "안타 10개 아직이에요", hit: "안타 10개 나왔어요!", miss: "안타 10개가 안 됐어요" },
   win: { wait: "아직 경기 중이에요", hit: "홈팀이 이겼어요!", miss: "홈팀이 못 이겼어요" },
@@ -118,7 +118,7 @@ function PastTable({ today }: { today?: { joined: number; confirmed: number; vis
 }
 
 /* ---------- ② 이벤트 걸기 ---------- */
-const PRESETS: { title: string; cond: Cond; promo: "service" | "discount"; lottery: boolean; perk: string; cost: number; discount: number; icon: string }[] = [
+const PRESETS: { title: string; cond: OwnerCond; promo: "service" | "discount"; lottery: boolean; perk: string; cost: number; discount: number; icon: string }[] = [
   { title: "작은 선물을 자주", cond: "k5", promo: "service", lottery: false, perk: "어묵 두 꼬치", cost: 1200, discount: 10, icon: "🍢" },
   { title: "다 같이 기다리는 홈런", cond: "hr", promo: "service", lottery: false, perk: "떡볶이 1인분 서비스", cost: 4000, discount: 10, icon: "🥘" },
   { title: "이기는 날 크게", cond: "win", promo: "discount", lottery: true, perk: "", cost: 0, discount: 10, icon: "🎁" },
@@ -225,7 +225,7 @@ export function MakeScreen({ web }: { web?: boolean }) {
         </section>
         <Fold title="내 마음대로 바꾸기 (안 해도 돼요)">
           <h4>언제 드릴까요?</h4>
-          <div className="j-pick">{(Object.keys(COND) as Cond[]).map((c) => <button type="button" key={c} className={m.cond === c ? "on" : ""} aria-pressed={m.cond === c} onClick={() => act.setMy({ cond: c })}><b>{COND[c].when}</b><small>{oddsText(c)}</small></button>)}</div>
+          <div className="j-pick">{OWNER_CONDS.map((c) => <button type="button" key={c} className={m.cond === c ? "on" : ""} aria-pressed={m.cond === c} onClick={() => act.setMy({ cond: c })}><b>{COND[c].when}</b><small>{oddsText(c)}</small></button>)}</div>
           <p>{oddsTip(m.cond)} <small>{ODDS_SRC}. 상대 팀과 선발 투수에 따라 달라져요.</small></p>
           <h4>무엇을 드릴까요?</h4>
           <div className="j-pick two">
@@ -301,7 +301,7 @@ export function GuestsScreen({ web }: { web?: boolean }) {
   if (!st) return <NoEvent />;
   const { v, confirmed, confOthers, visitOthers, others, over, s } = st;
   const people = crowd("me", others), hit = v.result === "hit", perk = v.ev.perk;
-  const say = SAY[v.ev.cond][hit ? "hit" : v.result === "miss" ? "miss" : "wait"];
+  const say = SAY[s.my.cond][hit ? "hit" : v.result === "miss" ? "miss" : "wait"];
   // 조건 혜택은 시간 안에 온다고 한 손님만, 추첨은 온 손님 가운데 한 분
   const come = [
     ...(v.visited ? [{ id: ME_ID, team: s.team, perk: v.perkOk, win: !!v.lotteryWin }] : []),

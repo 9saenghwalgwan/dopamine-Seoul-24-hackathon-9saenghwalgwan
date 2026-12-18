@@ -126,12 +126,6 @@
 
 /* ---------- 포스터 그림 (100×128) ---------- */
 .j-art { position: absolute; left: 0; top: 0; width: 100px; height: 128px; overflow: hidden; }
-.j-p1 { background: #f6ead0; }
-.j-p1 .s { position: absolute; top: 5px; left: 0; right: 0; text-align: center; font-size: 8px; font-weight: 800; color: #c4472c; }
-.j-p1 .h { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 900; line-height: 1.2; color: #3a2a18; }
-.j-p1 .h b { color: #c4472c; }
-.j-p1 .e1 { position: absolute; left: 4px; bottom: 2px; font-size: 44px; line-height: 1; }
-.j-p1 .e2 { position: absolute; right: 4px; bottom: 6px; font-size: 32px; line-height: 1; }
 .j-pg .s { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 9px; font-weight: 800; opacity: .9; }
 .j-pg .h { position: absolute; top: 20px; left: 2px; right: 2px; text-align: center; font-size: 14px; font-weight: 900; line-height: 1.25; letter-spacing: -0.04em; }
 .j-pg .e1 { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 56px; line-height: 1; }
@@ -669,3 +663,15 @@ button.j-person:hover, .j-plist2 button:hover { background: #f7ecd0; }
 .j-art .ex { position: absolute; right: 3px; bottom: 3px; padding: 1.5px 5px; border-radius: 6px; background: rgba(20,24,26,.86); color: #fff; font-size: 10px; line-height: 1.3; font-weight: 800; white-space: nowrap; }
 .j-nm small { margin-left: 3px; font-size: .82em; font-weight: 700; color: var(--ink2); }
 .j-note.ex { margin: 10px 0; }
+/* 같이 보는 밤: 경기장에 안 간 사람들이 가게에 모여 보는 이벤트. 파란 테로 나눠 보인다 */
+.j-pg.watch .w { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 8.5px; font-weight: 900; color: #16324f; background: #bfe0ff; line-height: 1.5; }
+.j-pg.watch .s { top: 16px; }
+.j-pg.watch .h { top: 28px; }
+.j-pg.watch .e1 { font-size: 48px; }
+.j-mk.watch .j-fr { background: linear-gradient(160deg, #9fd0ff, #2c6fb5); }
+.j-mk.watch .j-pt { border-top-color: #2c6fb5; }
+.j-watch { display: inline-block; margin: 2px 0; font-size: 11px; font-weight: 800; color: #1f5a96; }
+.j-dinfo .j-watch { display: block; margin: 5px 0 0; }
+.j-ecard.watch { border-color: #a9cdf0; }
+.j-gather { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #e8f2fc; border: 1px solid #a9cdf0; font-size: 13px; line-height: 1.5; }
+.j-gather p { margin: 2px 0 0; }

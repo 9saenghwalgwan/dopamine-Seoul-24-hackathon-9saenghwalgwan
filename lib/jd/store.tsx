@@ -3,14 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   ARRIVE_SEC, COND, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, confirmUntil, drawWin, joinUntil, nextSceneAt, resultOf,
-  type Cond, type Ev, type Result,
+  type Cond, type Ev, type OwnerCond, type Result,
 } from "./model.ts";
 
 export type Tab = "map" | "mine" | "me";
 export type OTab = "prep" | "make" | "guests" | "result";
 export type View = "app" | "web";
 
-export interface MyEvent { cond: Cond; promo: "service" | "discount"; perkLabel: string; perkCost: number; discount: number; lottery: boolean; cap: number; line: string; published: boolean }
+export interface MyEvent { cond: OwnerCond; promo: "service" | "discount"; perkLabel: string; perkCost: number; discount: number; lottery: boolean; cap: number; line: string; published: boolean }
 export interface Plan { decided: boolean; open: boolean; until: string }
 interface Entry { at: number | null; confirmedAt?: number; visitedAt?: number }
 interface S {
@@ -70,6 +70,10 @@ export interface EvView {
   missed: boolean;
 }
 
+/** 같이 보는 밤은 응모권을 쓰지 않는다 */
+const WATCH = new Set(EVENTS.filter((e) => e.watch).map((e) => e.id));
+const usedOf = (entries: Record<string, Entry>) => Object.keys(entries).filter((id) => !WATCH.has(id)).length;
+
 function myEv(m: MyEvent, until: string): Ev {
   const perk = m.promo === "discount" ? `${m.discount}% 할인` : m.perkLabel;
   return { id: MY_SHOP.id, shop: MY_SHOP.shop, cat: MY_SHOP.cat, poster: "me", cond: m.cond, perk, basic: "어묵 국물 한 컵", until, base: MY_SHOP.base, cap: clampCap(m.cap), lottery: m.lottery ? { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 } : null, code: MY_SHOP.code, at: MY_SHOP.at, walk: MY_SHOP.walk };
@@ -110,9 +114,9 @@ function useStore() {
 
   const temp = useMemo(() => {
     let v = TEMP0;
-    for (const e of Object.values(s.entries)) {
+    for (const [id, e] of Object.entries(s.entries)) {
       if (e.visitedAt !== undefined) v += 0.5;
-      else if (e.confirmedAt !== undefined && tt !== null && tt > GAME_LEN + ARRIVE_SEC) v -= 2;
+      else if (e.confirmedAt !== undefined && tt !== null && tt > (WATCH.has(id) ? GAME_LEN : GAME_LEN + ARRIVE_SEC)) v -= 2;
     }
     return Math.round(v * 10) / 10;
   }, [s.entries, tt]);
@@ -120,7 +124,7 @@ function useStore() {
   const events = useMemo(() => (s.my.published ? [...EVENTS, myEv(s.my, s.plan.until)] : EVENTS), [s.my, s.plan.until]);
   const total = chancesFor(s.tickets.length, temp);
   const perTicket = chancesFor(1, temp);
-  const used = Object.keys(s.entries).length;
+  const used = usedOf(s.entries);
   const left = Math.max(0, total - used);
 
   const view = useCallback((ev: Ev): EvView => {
@@ -140,6 +144,8 @@ function useStore() {
     let left: number | undefined;
     if (!mine) stage = seats <= 0 ? "full" : tt === null || tt < joinUntil(ev) ? "open" : "closed";
     else if (visited) stage = "visited";
+    // 같이 보는 밤은 신청할 때 방문까지 확정하고, 경기가 시작되면 끝날 때까지 가게에서 인증한다
+    else if (ev.watch) { stage = tt === null ? "confirmed" : tt <= GAME_LEN ? "arrive" : "noshow"; if (stage === "arrive") left = Math.ceil(GAME_LEN - tt!); }
     else if (!over) {
       if (hitAt !== undefined && !confirmed) { stage = "confirm"; left = Math.ceil(cend - tt!); }
       else if (confirmed) stage = "confirmed";
@@ -154,10 +160,10 @@ function useStore() {
   const act = {
     join(id: string) {
       setS((o) => {
-        if (o.entries[id] || Object.keys(o.entries).length >= total) return o;
+        if (o.entries[id] || (!WATCH.has(id) && usedOf(o.entries) >= total)) return o;
         const ev = events.find((x) => x.id === id);
         if (!ev || (tt !== null && tt >= joinUntil(ev)) || applicants(ev.base, tt, false, ev.cap, joinUntil(ev)) >= ev.cap) return o;
-        return { ...o, entries: { ...o.entries, [id]: { at: tt } } };
+        return { ...o, entries: { ...o.entries, [id]: ev.watch ? { at: tt, confirmedAt: tt ?? -1 } : { at: tt } } };
       });
     },
     confirm(id: string) {

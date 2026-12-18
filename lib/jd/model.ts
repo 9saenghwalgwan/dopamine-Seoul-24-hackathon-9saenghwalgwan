@@ -1,11 +1,14 @@
 /**
  * 골목점등 앱 화면(/app/)의 규칙과 시연용 데이터.
- * 이벤트·팀·참여자는 모두 시연용으로 지어낸 것이다. 가게 이름만 실제이고(참여 전), 가게·선수·구단과 협의하거나 제휴하지 않았다.
+ * 이벤트·팀·참여자·경기 기록은 모두 시연용으로 지어낸 것이다. 가게 이름(참여 전)과 두 선수(안우진, 박해민)의 이름만 실제이고, 가게·선수·구단과 협의하거나 제휴하지 않았다.
  */
 import { FRAMES, type Frame } from "../gameScript.ts";
 
-export type Cond = "hr" | "hits10" | "win" | "lose" | "sb" | "k5";
-/** label 상세 문장, short 이름표, when 카드·포스터에 쓰는 짧은 조건. 누가 봐도 같은 뜻이 되게 모두 홈팀 기준으로 적는다 */
+/** 사장님이 고를 수 있는 조건. 달성 확률(ODDS)이 있다 */
+export type OwnerCond = "hr" | "hits10" | "win" | "lose" | "sb" | "k5";
+/** 예시 이벤트에는 선수 공약, 쌓이는 혜택, 여러 날 이어지는 조건까지 다양하게 쓴다 */
+export type Cond = OwnerCond | "k10" | "steal" | "kper" | "runper" | "hrinn" | "hrany" | "winlose" | "k20" | "comeback" | "behind7";
+/** label 상세 문장, short 이름표, when 카드·포스터에 쓰는 짧은 조건. 누가 봐도 같은 뜻이 되게 우리 팀이라 하지 않고 홈팀이라고 적는다 */
 export const COND: Record<Cond, { label: string; short: string; when: string }> = {
   hr: { label: "홈팀 홈런이 나오면", short: "홈런", when: "홈런 나오면" },
   hits10: { label: "홈팀 안타 10개 이상이면", short: "안타 10개", when: "안타 10개면" },
@@ -13,12 +16,27 @@ export const COND: Record<Cond, { label: string; short: string; when: string }> 
   lose: { label: "홈팀이 지면", short: "진 날 위로", when: "홈팀이 지면" },
   sb: { label: "홈팀 도루가 나오면", short: "도루", when: "도루 나오면" },
   k5: { label: "홈팀 투수가 삼진 5개를 잡으면", short: "삼진 5개", when: "삼진 5개면" },
+  k10: { label: "안우진이 삼진 10개를 잡으면", short: "안우진 삼진 10개", when: "안우진 삼진 10개면" },
+  steal: { label: "박해민이 도루하면", short: "박해민 도루", when: "박해민 도루하면" },
+  kper: { label: "홈팀 투수가 삼진 하나 잡을 때마다", short: "삼진 하나마다", when: "삼진 하나 잡을 때마다" },
+  runper: { label: "홈팀이 점수 낼 때마다", short: "득점마다", when: "점수 낼 때마다" },
+  hrinn: { label: "홈팀 첫 홈런이 나온 이닝 × 2%", short: "첫 홈런 이닝 × 2%", when: "첫 홈런 이닝 × 2%" },
+  hrany: { label: "어느 팀이든 홈런이 나오면", short: "양 팀 홈런", when: "어느 팀이든 홈런이면" },
+  winlose: { label: "홈팀이 이겨도, 져도", short: "이겨도 져도", when: "이겨도 져도" },
+  k20: { label: "홈팀이 3연전에서 삼진 20개를 잡으면", short: "3연전 삼진 20개", when: "3연전 삼진 20개면" },
+  comeback: { label: "홈팀이 뒤지다가 역전하면", short: "역전", when: "역전하면" },
+  behind7: { label: "홈팀이 7회에 지고 있으면", short: "7회에 지는 중", when: "7회에 지고 있으면" },
+};
+/** 실제 선수의 이름을 쓴 조건. 선수가 나오지 않는 날에 대신할 조건도 함께 건다 */
+export const PLAYER: Partial<Record<Cond, { name: string; instead: string }>> = {
+  k10: { name: "안우진", instead: "선발로 나오지 않으면 ‘홈팀 삼진 5개’로 바뀌어요" },
+  steal: { name: "박해민", instead: "경기에 나오지 않으면 ‘홈팀 도루’로 바뀌어요" },
 };
 
 export type Cat = "치킨/호프" | "고기/식사" | "카페";
 export const CATS: Cat[] = ["치킨/호프", "고기/식사", "카페"];
 
-export type PosterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | "me";
+export type PosterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | "me";
 export interface Ev {
   id: string;
   shop: string;
@@ -43,6 +61,8 @@ export interface Ev {
   lottery: { label: string; short: string; winners: number } | null;
   /** 늦참 환영: 1회말에 마감하지 않고 경기가 끝난 뒤 방문 인증 시간까지 응모와 확정을 받는다 */
   late?: true;
+  /** 같이 보는 밤: 경기장에 안 간 사람들이 가게에 모여 처음부터 같이 본다. min명이 모이면 열린다. 응모권은 쓰지 않는다 */
+  watch?: { min: number; note: string };
   /** PC에서 QR 대신 넣는 가게 코드 */
   code: string;
   /** 지도 원본(2304×1792) 좌표 */
@@ -55,17 +75,20 @@ export interface Ev {
  * 혜택·영업 시간·응모 수는 지어낸 값이라 화면마다 예시라고 밝힌다. 실제 가게의 말이나 가격으로 읽힐 문구(사장님 한마디, 메뉴 가격)는 넣지 않는다.
  */
 export const EVENTS: Ev[] = [
-  { id: "88", shop: "삼삼치킨", full: "삼삼치킨", no: "42", cat: "치킨/호프", poster: 1, cond: "hr", perk: "음료 서비스", perkMore: "콜라 큰 병 1개", basic: "치킨무 추가", until: "23:30", base: 34, cap: 44, lottery: { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 }, code: "33CK", at: [1024, 222], walk: 6 },
+  { id: "88", shop: "삼삼치킨", full: "삼삼치킨", no: "42", cat: "치킨/호프", poster: 1, cond: "k10", perk: "치킨 반 마리", basic: "치킨무 추가", until: "23:30", base: 34, cap: 44, lottery: { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 }, code: "33CK", at: [1024, 222], walk: 6 },
+  { id: "waffle", shop: "와플대학", full: "와플대학 동양미래대캠퍼스점", no: "25", cat: "카페", poster: 8, cond: "steal", perk: "와플 한 판", basic: "시럽·토핑 추가", until: "23:30", base: 14, cap: 24, lottery: null, code: "WFDH", at: [1110, 314], walk: 4 },
+  { id: "star", shop: "별이빛나는밤에", full: "별이빛나는밤에", no: "52", cat: "치킨/호프", poster: 12, cond: "k5", perk: "모든 테이블에 감자튀김", basic: "팝콘 한 그릇", until: "23:30", base: 11, cap: 20, watch: { min: 12, note: "혼자 온 팬 12명이 모이면 큰 테이블이 열려요. 혼자 와도 옆자리가 야구 팬이에요." }, lottery: null, code: "STAR", at: [945, 112], walk: 7 },
+  { id: "kang", shop: "옛날닭강정", full: "옛날닭강정", no: "18", cat: "치킨/호프", poster: 4, cond: "kper", perk: "닭강정 한 조각씩", perkMore: "최대 10조각", basic: "떡사리 추가", until: "24:00", base: 31, cap: 50, lottery: null, code: "YNDG", at: [1192, 402], walk: 4 },
+  { id: "guksu", shop: "도담국수", full: "도담국수", no: "68", cat: "고기/식사", poster: 5, cond: "winlose", perk: "이기면 군만두, 지면 곱빼기", basic: "김치 한 접시 더", until: "23:30", base: 22, cap: 28, lottery: null, code: "DDKS", at: [842, 45], walk: 8 },
+  { id: "seat3", shop: "3층인데 괜찮아?", full: "3층인데 괜찮아?", no: "14", cat: "치킨/호프", poster: 13, cond: "runper", perk: "팝콘 리필", basic: "탄산음료 한 잔", until: "23:30", base: 14, cap: 24, watch: { min: 10, note: "점수가 나는 순간 가게 전체가 함께 환호해요." }, lottery: null, code: "SAM3", at: [1286, 360], walk: 3 },
+  { id: "daebak", shop: "백채김치찌개", full: "백채김치찌개 동양미래대학점", no: "67", cat: "고기/식사", poster: 3, cond: "hrinn", perk: "음식 할인", perkMore: "7회에 나오면 14%", basic: "공깃밥 추가", until: "23:00", base: 27, cap: 40, lottery: null, code: "BCKC", at: [785, 135], walk: 9 },
+  { id: "gukbap", shop: "경성한우국밥", full: "경성한우국밥 고척점", no: "44", cat: "고기/식사", poster: 6, cond: "k20", perk: "수육 한 접시", basic: "공깃밥 추가", until: "24:00", base: 16, cap: 32, lottery: null, code: "GSGB", at: [906, 265], walk: 6 },
   { id: "manru", shop: "포차천국", full: "포차천국 고척점", no: "13", cat: "치킨/호프", poster: 2, cond: "hits10", perk: "감자튀김 서비스", basic: "마른안주 한 접시", until: "24:00", base: 19, cap: 36, lottery: null, code: "PCCG", at: [1166, 524], walk: 3 },
-  { id: "daebak", shop: "백채김치찌개", full: "백채김치찌개 동양미래대학점", no: "67", cat: "고기/식사", poster: 3, cond: "hr", perk: "계란찜 1개", basic: "공깃밥 추가", until: "23:00", base: 27, cap: 40, lottery: { label: "응모자 중 3명, 방문하면 음식 50% 할인 (최대 5만 원)", short: "음식 50% 할인 (최대 5만 원)", winners: 3 }, code: "BCKC", at: [785, 135], walk: 9 },
-  { id: "kang", shop: "옛날닭강정", full: "옛날닭강정", no: "18", cat: "치킨/호프", poster: 4, cond: "k5", perk: "닭강정 한 컵", basic: "떡사리 추가", until: "24:00", base: 31, cap: 50, lottery: null, code: "YNDG", at: [1192, 402], walk: 4 },
-  { id: "guksu", shop: "도담국수", full: "도담국수", no: "68", cat: "고기/식사", poster: 5, cond: "win", perk: "군만두 한 접시", basic: "국수 곱빼기", until: "23:30", base: 22, cap: 28, lottery: null, code: "DDKS", at: [842, 45], walk: 8 },
-  { id: "gukbap", shop: "경성한우국밥", full: "경성한우국밥 고척점", no: "44", cat: "고기/식사", poster: 6, cond: "lose", perk: "수육 한 접시", basic: "공깃밥 추가", until: "24:00", base: 16, cap: 32, lottery: null, code: "GSGB", at: [906, 265], walk: 6 },
+  { id: "udon", shop: "역전우동0410", full: "역전우동0410 동양미래대점", no: "27", cat: "고기/식사", poster: 9, cond: "comeback", perk: "유부초밥 2개", basic: "어묵 한 꼬치", until: "24:00", base: 9, cap: 40, late: true, lottery: null, code: "YJUD", at: [1067, 432], walk: 5 },
+  { id: "kkochi", shop: "썬더치킨", full: "썬더치킨", no: "73", cat: "치킨/호프", poster: 10, cond: "hr", perk: "닭꼬치 1개", basic: "치킨무 추가", until: "24:00", base: 11, cap: 36, late: true, lottery: null, code: "SDCK", at: [680, 20], walk: 9 },
+  { id: "hotteok", shop: "더대단한커피", full: "더대단한커피&대단한탕후루 동양미래대학점", no: "6", cat: "카페", poster: 11, cond: "hrany", perk: "미니 팬케이크 1개", basic: "음료 사이즈업", until: "23:30", base: 7, cap: 30, late: true, lottery: null, code: "DDCF", at: [1284, 484], walk: 2 },
+  { id: "gogi", shop: "대박고깃집", full: "대박고깃집", no: "116", cat: "고기/식사", poster: 14, cond: "behind7", perk: "사장님이 된장찌개", basic: "공깃밥 추가", until: "23:30", base: 12, cap: 24, watch: { min: 12, note: "지는 날에도 끝까지 같이 있어요." }, lottery: null, code: "DBGJ", at: [540, -380], walk: 12 },
   { id: "coffee", shop: "테라커피", full: "테라커피 동양미래대점", no: "31", cat: "카페", poster: 7, cond: "k5", perk: "갓 구운 쿠키 2개", basic: "음료 사이즈업", until: "23:00", base: 18, cap: 18, lottery: null, code: "TRCF", at: [988, 341], walk: 5 },
-  { id: "waffle", shop: "와플대학", full: "와플대학 동양미래대캠퍼스점", no: "25", cat: "카페", poster: 8, cond: "sb", perk: "아이스크림 와플", basic: "시럽·토핑 추가", until: "23:30", base: 14, cap: 24, lottery: null, code: "WFDH", at: [1110, 314], walk: 4 },
-  { id: "udon", shop: "역전우동0410", full: "역전우동0410 동양미래대점", no: "27", cat: "고기/식사", poster: 9, cond: "win", perk: "유부초밥 2개", basic: "어묵 한 꼬치", until: "24:00", base: 9, cap: 40, late: true, lottery: null, code: "YJUD", at: [1067, 432], walk: 5 },
-  { id: "kkochi", shop: "썬더치킨", full: "썬더치킨", no: "73", cat: "치킨/호프", poster: 10, cond: "k5", perk: "닭꼬치 1개", basic: "치킨무 추가", until: "24:00", base: 11, cap: 36, late: true, lottery: null, code: "SDCK", at: [680, 20], walk: 9 },
-  { id: "hotteok", shop: "더대단한커피", full: "더대단한커피&대단한탕후루 동양미래대학점", no: "6", cat: "카페", poster: 11, cond: "hr", perk: "미니 팬케이크 1개", basic: "음료 사이즈업", until: "23:30", base: 7, cap: 30, late: true, lottery: null, code: "DDCF", at: [1284, 484], walk: 2 },
 ];
 
 /**
@@ -103,9 +126,10 @@ const teamOf = (id: string): string => { const h = hash(id); return h % 3 === 2 
 /** 참여 이력 한 줄. visited 방문 인증, joined 응모만, noshow 방문 확정 뒤 오지 않음. hit 조건이 이뤄짐, perk 조건 혜택까지 받음 */
 export interface Past { day: string; shop: string; cond: Cond; state: "visited" | "joined" | "noshow"; hit: boolean; perk: boolean }
 /** 지난 경기(예시)와 그날 이뤄진 조건. 같은 날 같은 조건이면 누구 프로필에서 봐도 결과가 같다 */
+const AFTER = EVENTS.filter((e) => !e.watch).slice(0, 8);
 const DAYS: [string, Cond[]][] = [
-  ["10월 7일(수)", ["win", "hr", "k5", "sb"]], ["9월 26일(토)", ["lose", "k5"]], ["9월 13일(일)", ["win", "hits10", "hr", "k5"]],
-  ["8월 29일(토)", ["lose", "hr", "k5"]], ["8월 16일(일)", ["win", "k5"]], ["8월 5일(수)", ["win", "hits10", "sb", "k5"]],
+  ["10월 7일(수)", ["win", "hr", "k5", "sb", "steal", "comeback"]], ["9월 26일(토)", ["lose", "k5"]], ["9월 13일(일)", ["win", "hits10", "hr", "k5", "k10", "k20"]],
+  ["8월 29일(토)", ["lose", "hr", "k5"]], ["8월 16일(일)", ["win", "k5"]], ["8월 5일(수)", ["win", "hits10", "sb", "k5", "comeback"]],
 ];
 /** 참여 이력 통계 */
 export const statsOf = (past: Past[]) => ({ joined: past.length, hit: past.filter((x) => x.hit).length, visits: past.filter((x) => x.state === "visited").length, perks: past.filter((x) => x.perk).length });
@@ -113,8 +137,8 @@ export const statsOf = (past: Past[]) => ({ joined: past.length, hit: past.filte
 export function profileOf(id: string): { temp: number; past: Past[] } {
   const h = hash(id);
   const past = DAYS.slice(0, 2 + (h % 5)).map(([day, hits], i): Past => {
-    const ev = EVENTS[(h + i * 3) % 8], k = (h >>> (i * 2 + 3)) % 9;
-    const state = k === 0 ? "noshow" : k < 6 ? "visited" : "joined", hit = hits.includes(ev.cond);
+    const ev = AFTER[(h + i * 3) % AFTER.length], k = (h >>> (i * 2 + 3)) % 9;
+    const state = k === 0 ? "noshow" : k < 6 ? "visited" : "joined", hit = ev.cond === "kper" || ev.cond === "winlose" || hits.includes(ev.cond === "hrinn" || ev.cond === "hrany" ? "hr" : ev.cond);
     return { day, shop: ev.shop, cond: ev.cond, state, hit, perk: hit && state === "visited" };
   });
   return { past, temp: past.reduce((t, x) => t + (x.state === "visited" ? 0.5 : x.state === "noshow" ? -2 : 0), TEMP0) };
@@ -139,7 +163,26 @@ export const ARRIVE_SEC = 180;
 export const joinUntil = (e: Pick<Ev, "late">) => (e.late ? GAME_LEN + ARRIVE_SEC : DEADLINE);
 export const confirmUntil = (e: Pick<Ev, "late">) => (e.late ? GAME_LEN + ARRIVE_SEC : CONFIRM_UNTIL);
 
-const met = (c: Cond, f: Frame) => (c === "hits10" ? f.total.home.h >= 10 : c === "lose" ? f.t >= GAME_LEN && f.home < f.away : f.hit.includes(c));
+/** 3연전 앞 두 경기에서 홈팀이 잡은 삼진(예시) */
+export const SERIES_K = 12;
+/** 홈팀이 뒤진 적이 있는 첫 순간 */
+const behindAt = FRAMES.find((f) => f.home < f.away)?.t ?? Infinity;
+const met = (c: Cond, f: Frame): boolean => {
+  switch (c) {
+    case "hits10": return f.total.home.h >= 10;
+    case "lose": return f.t >= GAME_LEN && f.home < f.away;
+    case "winlose": return f.t >= GAME_LEN && f.home !== f.away;
+    case "steal": return f.hit.includes("sb");
+    case "kper": return f.ourK >= 1;
+    case "runper": return f.home >= 1;
+    case "hrinn": return f.hit.includes("hr");
+    case "hrany": return f.half.some((x) => x.outcome === "HR");
+    case "k20": return SERIES_K + f.ourK >= 20;
+    case "comeback": return f.t > behindAt && f.home > f.away;
+    case "behind7": return f.inning === 7 && f.top && f.home < f.away;
+    default: return f.hit.includes(c);
+  }
+};
 export const HIT_AT: Record<Cond, number | undefined> = Object.fromEntries(
   (Object.keys(COND) as Cond[]).map((c) => [c, FRAMES.find((f) => met(c, f))?.t]),
 ) as Record<Cond, number | undefined>;
@@ -170,9 +213,9 @@ export function resultOf(c: Cond, t: number | null): Result {
 export interface Progress { text: string; now: number; goal: number; /** 하나씩 쌓이는 조건이면 막대를 그린다 */ bar: boolean }
 export function progressOf(c: Cond, t: number | null): Progress {
   const f = frameAt(t), r = resultOf(c, t), on = t !== null;
-  if (c === "k5" || c === "hits10") {
-    const [unit, goal, raw] = c === "k5" ? ["삼진", 5, f.ourK] as const : ["안타", 10, f.total.home.h] as const;
-    const now = on ? Math.min(raw, goal) : 0;
+  if (c === "k5" || c === "k10" || c === "hits10" || c === "k20") {
+    const [unit, goal, raw, start] = ({ k5: ["삼진", 5, f.ourK, 0], k10: ["안우진 삼진", 10, f.ourK, 0], hits10: ["안타", 10, f.total.home.h, 0], k20: ["3연전 삼진", 20, SERIES_K + f.ourK, SERIES_K] } as const)[c];
+    const now = on ? Math.min(raw, goal) : start;
     return { now, goal, bar: true, text: r === "hit" ? `${unit} ${goal}/${goal} 달성!` : r === "miss" ? `${unit} ${now}/${goal}에서 경기 끝` : `${unit} ${now}/${goal} · ${goal - now}개 남음` };
   }
   const now = r === "hit" ? 1 : 0;
@@ -181,25 +224,36 @@ export function progressOf(c: Cond, t: number | null): Progress {
     return { now, goal: 1, bar: false, text: !on ? "경기 전" : r === "hit" ? `${s} 승리!` : r === "miss" ? `${s} 경기 끝` : f.home > f.away ? `${s} 앞서는 중` : f.home < f.away ? `${s} 따라가는 중` : `${s} 동점` };
   }
   if (c === "lose") return { now, goal: 1, bar: false, text: !on ? "경기 전" : r === "hit" ? `홈팀 ${f.home}:${f.away} 패배` : r === "miss" ? "홈팀이 지지 않았어요 · 기본 혜택으로 만나요" : `홈팀 ${f.home}:${f.away} 경기 중` };
+  const line = (text: string): Progress => ({ now, goal: 1, bar: false, text });
+  const score = `홈팀 ${f.home}:${f.away}`;
+  if (c === "kper") return line(now ? `지금 삼진 ${f.ourK}개 · ${Math.min(10, f.ourK)}조각` : "삼진 1개에 한 조각");
+  if (c === "runper") return line(now ? `지금 ${f.home}점 · 리필 ${f.home}번` : "1점에 한 번 리필");
+  if (c === "hrinn") { const n = now ? FRAMES.find((x) => x.hit.includes("hr"))!.inning : 0; return line(now ? `${n}회 홈런 · ${n * 2}% 할인!` : r === "miss" ? "홈런 없이 경기 끝" : on ? `지금 나오면 ${f.inning * 2}% 할인` : "늦게 나올수록 할인이 커져요"); }
+  if (c === "winlose") return line(!on ? "어느 쪽이든 혜택이 있어요" : now ? (f.home > f.away ? `${score} 승리 · 이긴 날 혜택!` : `${score} 패배 · 진 날 혜택!`) : `${score} 경기 중`);
+  if (c === "comeback") return line(!on ? "경기 전" : now ? "역전 성공!" : r === "miss" ? "역전 없이 경기 끝" : f.home < f.away ? `${score} · ${f.away - f.home}점 뒤집으면 달성` : `${score} · 뒤지다가 뒤집으면 달성`);
+  if (c === "behind7") return line(!on ? "경기 전" : now ? "7회에 지는 중 · 사장님이 쏴요!" : r === "miss" || f.inning >= 7 ? "7회에 지고 있지 않았어요" : `${score} · 7회가 되면 정해져요`);
   const name = COND[c].short;
   return { now, goal: 1, bar: false, text: r === "hit" ? `${name} 달성!` : r === "miss" ? `${name} 없이 경기 끝` : `${name} 1개면 달성` };
 }
 
 /* ---------- 문자 중계 ---------- */
-/** 가상 선수. 실제 선수와 겹치지 않게 빛(홈)과 물가(원정)에서 따온 이름만 쓴다 */
+/** 경기와 기록은 지어낸 것이다. 예시 이벤트에 나오는 안우진, 박해민만 실제 선수의 이름이고, 나머지는 빛(홈)과 물가(원정)에서 따온 가상 이름이다 */
 export interface Batter { name: string; pos: string }
 const lineup = (s: string): Batter[] => s.split(", ").map((x) => { const [name, pos] = x.split(" "); return { name, pos }; });
 export const LINEUP = {
-  home: lineup("번개발 중견수, 천둥이 2루수, 불빛나 좌익수, 한방만 지명타자, 등불이 1루수, 전등대 3루수, 반짝임 우익수, 별밤지 포수, 달빛찬 유격수"),
+  home: lineup("번개발 유격수, 천둥이 2루수, 불빛나 좌익수, 한방만 지명타자, 등불이 1루수, 전등대 3루수, 반짝임 우익수, 별밤지 포수, 박해민 중견수"),
   away: lineup("물결찬 중견수, 조약돌 2루수, 노을빛 좌익수, 큰파도 1루수, 강바람 지명타자, 나루터 우익수, 다리건 3루수, 갈대숲 포수, 오리배 유격수"),
 };
-export const PITCHER = { home: "번쩍투", away: "물수제" };
+export const PITCHER = { home: "안우진", away: "물수제" };
 export const batterOf = (f: Frame): Batter => LINEUP[f.top ? "away" : "home"][f.order - 1];
 /** 투구와 타석을 보여 줄 수 있는 장면인지(공격 교대, 시작, 끝은 아니다) */
 export const atBat = (f: Frame) => f.kind === "up" || f.kind === "pitch" || f.kind === "result" || f.kind === "fast";
 /** 중계 글의 '4번 타자'를 타자 이름으로 바꾼다 */
 export const playText = (f: Frame) => {
   const who = `${f.order}번 ${batterOf(f).name}`;
+  // 도루하는 1루 주자는 바로 앞 타자인 9번 박해민이다
+  if (f.hit.includes("sb")) return "1루 주자 박해민이 뜁니다. 도루 성공!";
+  if (f.hit.includes("k10")) return `${who}, 헛스윙! 안우진의 열 번째 삼진입니다`;
   return f.text === `${f.order}번 타자가 들어섭니다` ? `${who}, 타석에 들어섭니다` : f.text.replace(`${f.order}번 타자,`, `${who},`);
 };
 /** 지금 타자의 오늘 성적. 볼넷은 타수에 넣지 않는다 */
@@ -213,12 +267,16 @@ export function batterToday(f: Frame): string {
 export function chaseOf(c: Cond, t: number | null): string {
   if (t === null || resultOf(c, t) !== "waiting") return "";
   const f = frameAt(t), ours = !f.top;
-  if (c === "k5") return ours ? "홈팀 공격 중 · 다음 수비 때 이어져요" : f.kind === "pitch" && f.strikes === 2 ? "2스트라이크! 하나만 더 잡으면 삼진" : "홈팀 수비 중 · 지금이 기회예요";
-  if (c === "hits10") return ours ? "홈팀 공격 중 · 지금이 기회예요" : "홈팀 수비 중 · 다음 공격 때 이어져요";
-  if (c === "hr") {
+  if (c === "k5" || c === "k10" || c === "kper" || c === "k20") return ours ? "홈팀 공격 중 · 다음 수비 때 이어져요" : f.kind === "pitch" && f.strikes === 2 ? "2스트라이크! 하나만 더 잡으면 삼진" : "홈팀 수비 중 · 지금이 기회예요";
+  if (c === "hits10" || c === "runper") return ours ? "홈팀 공격 중 · 지금이 기회예요" : "홈팀 수비 중 · 다음 공격 때 이어져요";
+  if (c === "hrany") return "홈팀도 원정팀도 좋아요";
+  if (c === "hr" || c === "hrinn") {
     const left = (4 - f.homeUp + 9) % 9, who = `4번 ${LINEUP.home[3].name}`;
     return left > 0 ? `${who} 타석까지 ${left}명` : ours ? `지금 ${who} 타석이에요!` : `다음 공격은 ${who}부터예요`;
   }
+  if (c === "steal") { const left = (9 - f.homeUp + 9) % 9; return ours && f.bases[0] && !f.bases[1] && f.homeUp === 1 ? "지금 박해민이 1루에 있어요!" : left ? `박해민 타석까지 ${left}명` : ours ? "지금 박해민 타석이에요" : "다음 공격은 박해민부터예요"; }
+  if (c === "comeback") return f.home < f.away ? "한 방이면 뒤집을 수 있어요" : "아직 승부는 몰라요";
+  if (c === "behind7") return f.inning < 7 ? `7회까지 ${7 - f.inning}이닝 남았어요` : "끝까지 같이 응원해요";
   if (c === "sb") return ours && f.bases[0] && !f.bases[1] ? "지금 1루에 주자가 있어요!" : "1루에 주자가 나가면 기회예요";
   return "경기가 끝나면 정해져요";
 }
@@ -229,10 +287,11 @@ export function chaseOf(c: Cond, t: number | null): string {
  * 144경기: 삼진 1,048, 안타 1,185, 홈런 115, 도루 23. 승리와 패배는 홈경기 28승 2무 43패 그대로,
  * 나머지는 경기당 평균을 푸아송 분포에 넣은 추정이다. 상대 팀, 선발 투수는 반영하지 않는다.
  */
-export const ODDS: Record<Cond, number> = { k5: 0.851, hr: 0.55, win: 0.384, lose: 0.589, hits10: 0.312, sb: 0.148 };
+export const ODDS: Record<OwnerCond, number> = { k5: 0.851, hr: 0.55, win: 0.384, lose: 0.589, hits10: 0.312, sb: 0.148 };
 export const ODDS_SRC = "KBO 2026 정규시즌 고척 홈팀 기록으로 어림한 추정치";
-export const oddsText = (c: Cond) => `10경기 중 약 ${Math.round(ODDS[c] * 10)}번`;
-export const oddsTip = (c: Cond) => {
+export const OWNER_CONDS = Object.keys(ODDS) as OwnerCond[];
+export const oddsText = (c: OwnerCond) => `10경기 중 약 ${Math.round(ODDS[c] * 10)}번`;
+export const oddsTip = (c: OwnerCond) => {
   const p = ODDS[c];
   return p >= 0.7 ? "자주 이뤄져요. 원가가 작은 혜택이 어울려요." : p >= 0.45 ? "두 번에 한 번쯤이에요. 서비스 메뉴 하나가 어울려요." : p >= 0.25 ? "가끔 이뤄져요. 조금 큰 혜택을 걸어 볼 만해요." : "드물어요. 큰 혜택을 걸 수 있지만, 손님이 기대를 놓기 쉬워요.";
 };

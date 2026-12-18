@@ -16,7 +16,7 @@ const SCRIPT: [string, string][] = [
   ["BCBFBB:BB CX:S *BCX:D3 CFW:K BX:F CBX:G", "BX:S CX:G BBBCB:BB CFBW:K BX:F"],
   ["BX:G CX:F CBFBFW:K", "CX:G BCX:F CBX:S BBCFBB:BB *BCFBBFX:HR CCW:K"],
   ["BX:S BCBBFB:BB CX:F X:G *CBBFW:K", "CX:G BX:F CBX:G"],
-  ["BX:G CBX:S CFX:F *CBFBW:K", ""],
+  ["BX:G CBX:S CFW:K *CBFBW:K", ""],
 ];
 
 /** 중요한 장면의 문구. '이닝+초말-타순' 또는 그 뒤에 상황을 붙여 찾는다. */

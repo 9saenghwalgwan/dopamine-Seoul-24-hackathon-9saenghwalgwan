@@ -43,25 +43,28 @@ export function Face({ id, team }: { id: string; team: string }) {
 
 /* ---------- 포스터 (100×128 기준) ---------- */
 /** 그림과 글만 바꿔 쓰는 포스터. 글은 model.ts의 조건·혜택과 맞춘다. */
-const GEN: Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11, { shop: string; when: string; perk: string; art: string; bg: string; fg: string; pop: string }> = {
+const GEN: Record<Exclude<PosterId, "me">, { shop: string; when: string; perk: string; art: string; bg: string; fg: string; pop: string; watch?: true }> = {
+  1: { shop: "삼삼치킨", when: "안우진 삼진 10개", perk: "치킨 반 마리", art: "🍗", bg: "#f6ead0", fg: "#3a2a18", pop: "#c4472c" },
   2: { shop: "포차천국", when: "안타 10개면", perk: "감자튀김 서비스", art: "🍟", bg: "#1c2a52", fg: "#fff6e0", pop: "#ffd84d" },
-  3: { shop: "백채김치찌개", when: "홈런 나오면", perk: "계란찜 1개", art: "🥘", bg: "#1d1712", fg: "#fbeedd", pop: "#ff9a3c" },
-  4: { shop: "옛날닭강정", when: "삼진 5개면", perk: "닭강정 한 컵", art: "🍗", bg: "#c8372b", fg: "#fff6e0", pop: "#ffd84d" },
-  5: { shop: "도담국수", when: "이기면", perk: "군만두 한 접시", art: "🍜", bg: "#23463c", fg: "#f4ecd6", pop: "#ffcf6b" },
-  6: { shop: "경성한우국밥", when: "지면", perk: "수육 한 접시", art: "🍲", bg: "#4a4f63", fg: "#f1ede4", pop: "#ffc79a" },
+  3: { shop: "백채김치찌개", when: "첫 홈런 이닝", perk: "× 2% 할인", art: "🥘", bg: "#1d1712", fg: "#fbeedd", pop: "#ff9a3c" },
+  4: { shop: "옛날닭강정", when: "삼진 하나에", perk: "닭강정 한 조각", art: "🍗", bg: "#c8372b", fg: "#fff6e0", pop: "#ffd84d" },
+  5: { shop: "도담국수", when: "이기면 군만두", perk: "지면 곱빼기", art: "🍜", bg: "#23463c", fg: "#f4ecd6", pop: "#ffcf6b" },
+  6: { shop: "경성한우국밥", when: "3연전 삼진 20개", perk: "수육 한 접시", art: "🍲", bg: "#4a4f63", fg: "#f1ede4", pop: "#ffc79a" },
   7: { shop: "테라커피", when: "삼진 5개면", perk: "쿠키 2개", art: "🍪", bg: "#efe0c6", fg: "#4a2f1d", pop: "#a8481f" },
-  8: { shop: "와플대학", when: "도루 나오면", perk: "아이스크림 와플", art: "🧇", bg: "#f8d66d", fg: "#3d2a12", pop: "#b5321f" },
-  9: { shop: "역전우동0410", when: "이기면", perk: "유부초밥 2개", art: "🍥", bg: "#1f3a5c", fg: "#eef4fb", pop: "#ffd479" },
-  10: { shop: "썬더치킨", when: "삼진 5개면", perk: "닭꼬치 1개", art: "🍢", bg: "#5b2a1e", fg: "#ffeeda", pop: "#ffb74a" },
-  11: { shop: "더대단한커피", when: "홈런 나오면", perk: "팬케이크 1개", art: "🥞", bg: "#e9f0d8", fg: "#2f3d1c", pop: "#b0461c" },
+  8: { shop: "와플대학", when: "박해민 도루하면", perk: "와플 한 판", art: "🧇", bg: "#f8d66d", fg: "#3d2a12", pop: "#b5321f" },
+  9: { shop: "역전우동0410", when: "역전하면", perk: "유부초밥 2개", art: "🍥", bg: "#1f3a5c", fg: "#eef4fb", pop: "#ffd479" },
+  10: { shop: "썬더치킨", when: "홈런 나오면", perk: "닭꼬치 1개", art: "🍢", bg: "#5b2a1e", fg: "#ffeeda", pop: "#ffb74a" },
+  11: { shop: "더대단한커피", when: "어느 팀이든 홈런", perk: "팬케이크 1개", art: "🥞", bg: "#e9f0d8", fg: "#2f3d1c", pop: "#b0461c" },
+  12: { shop: "별이빛나는밤에", when: "삼진 5개면 모두", perk: "감자튀김", art: "🍟", bg: "#16324f", fg: "#f3f7fc", pop: "#ffd84d", watch: true },
+  13: { shop: "3층인데 괜찮아?", when: "점수 낼 때마다", perk: "팝콘 리필", art: "🍿", bg: "#7a2340", fg: "#fff1f4", pop: "#ffd479", watch: true },
+  14: { shop: "대박고깃집", when: "7회에 지고 있으면", perk: "된장찌개", art: "🍲", bg: "#2f4a2c", fg: "#f2f6ea", pop: "#ffce6b", watch: true },
 };
 /** 실제 가게 이름을 쓴 포스터에는 늘 붙인다 */
 const EX = <div className="ex">예시 · 참여 전</div>;
 export function PosterArt({ p, line, cond }: { p: PosterId; line?: string; cond?: Cond }) {
-  if (p === 1) return <div className="j-art j-p1"><div className="s">삼삼치킨</div><div className="h">홈런 나오면<br /><b>음료 서비스!</b></div><div className="e1">🍗</div><div className="e2">🥤</div>{EX}</div>;
   if (p !== "me") {
     const g = GEN[p];
-    return <div className="j-art j-pg" style={{ background: g.bg, color: g.fg }}><div className="s">{g.shop}</div><div className="h">{g.when}<br /><b style={{ color: g.pop }}>{g.perk}</b></div><div className="e1">{g.art}</div>{EX}</div>;
+    return <div className={`j-art j-pg${g.watch ? " watch" : ""}`} style={{ background: g.bg, color: g.fg }}>{g.watch && <div className="w">📺 같이 보는 밤</div>}<div className="s">{g.shop}</div><div className="h">{g.when}<br /><b style={{ color: g.pop }}>{g.perk}</b></div><div className="e1">{g.art}</div>{EX}</div>;
   }
   return (
     <div className="j-art j-pme">
