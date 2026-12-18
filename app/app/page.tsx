@@ -6,7 +6,7 @@ import { MapView } from "@/components/jd/MapView";
 import { GuestsScreen, MakeScreen, PrepScreen, ResultScreen } from "@/components/jd/Owner";
 import { Logo, Mascot } from "@/components/jd/Brand";
 import { Avatar, Ic, Modal } from "@/components/jd/parts";
-import { DEADLINE, GAME_LEN, MY_SHOP } from "@/lib/jd/model";
+import { ARRIVE_SEC, DEADLINE, GAME_LEN, MY_SHOP } from "@/lib/jd/model";
 import { StoreProvider, useJd, type OTab, type Tab, type View } from "@/lib/jd/store";
 
 export default function Page() {
@@ -65,14 +65,14 @@ function ViewSwitch({ view, setView, floating }: { view: View; setView: (v: View
 
 function GameChip() {
   const { t } = useJd();
-  return <span className="j-chip">{t === null ? "오늘 19:00 홈경기 · 응모 가능" : t < DEADLINE ? "1회 진행 중 · 곧 응모 마감" : t < GAME_LEN ? "경기 진행 중 · 응모 마감" : "경기 끝 · 방문 인증 시간"}</span>;
+  return <span className="j-chip">{t === null ? "오늘 19:00 홈경기 · 응모 가능" : t < DEADLINE ? "1회 진행 중 · 곧 응모 마감" : t < GAME_LEN ? "경기 중 · 늦참 환영 응모 가능" : t < GAME_LEN + ARRIVE_SEC ? "경기 끝 · 늦참 환영 응모 가능" : "오늘 이벤트 끝"}</span>;
 }
 
-function OwnerToggle({ label = "사장님 모드" }: { label?: string }) {
+function OwnerToggle() {
   const { s, act } = useJd();
   return (
     <button type="button" className={`j-tg${s.owner ? " on" : ""}`} onClick={() => act.setOwner(!s.owner)} aria-pressed={s.owner}>
-      {label} <i />
+      사장님 모드 <i />
     </button>
   );
 }
@@ -109,7 +109,7 @@ function AppShell({ view, setView }: { view: View; setView: (v: View) => void })
     const Scr = { prep: PrepScreen, make: MakeScreen, guests: GuestsScreen, result: ResultScreen }[s.otab];
     return (
       <div className="j-app owner">
-        <header className="j-oband"><span>{Ic.store()} 사장님 모드 · <b>{MY_SHOP.shop}</b></span><OwnerToggle label="끄기" /></header>
+        <header className="j-oband"><span>{Ic.store()} 사장님 화면 · <b>{MY_SHOP.shop}</b></span><button type="button" className="j-toguest" onClick={() => act.setOwner(false)}>손님 화면 보기</button></header>
         <h1 className="j-title">{OTABS.find((x) => x.id === s.otab)!.label}</h1>
         <main className="j-scroll"><Scr /></main>
         <nav className="j-tabs four">
@@ -174,8 +174,8 @@ function WebShell({ view, setView }: { view: View; setView: (v: View) => void })
         </nav>
         <div className="j-sbot">
           <ViewSwitch view={view} setView={setView} />
-          <button type="button" className={`j-omode${owner ? " back" : ""}`} onClick={() => act.setOwner(!owner)}>{Ic.store()} {owner ? "참여자 모드로" : "사장님 모드 전환"}</button>
-          <div className="j-me"><Avatar size={26} /><div><b>고척잠메기</b><small>단골 온도 <em>{temp.toFixed(1)}°C</em></small></div></div>
+          <button type="button" className={`j-omode${owner ? " back" : ""}`} onClick={() => act.setOwner(!owner)}>{Ic.store()} {owner ? "손님 화면 보기" : "사장님 모드 전환"}</button>
+          {!owner && <div className="j-me"><Avatar size={26} /><div><b>고척잠메기</b><small>단골 온도 <em>{temp.toFixed(1)}°C</em></small></div></div>}
         </div>
       </aside>
       {owner ? (

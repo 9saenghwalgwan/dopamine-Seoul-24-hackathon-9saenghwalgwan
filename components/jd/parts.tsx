@@ -43,12 +43,15 @@ export function Face({ id, team }: { id: string; team: string }) {
 
 /* ---------- 포스터 (100×128 기준) ---------- */
 /** 그림과 글만 바꿔 쓰는 포스터. 글은 model.ts의 조건·혜택과 맞춘다. */
-const GEN: Record<4 | 5 | 6 | 7 | 8, { shop: string; when: string; perk: string; art: string; bg: string; fg: string; pop: string }> = {
+const GEN: Record<4 | 5 | 6 | 7 | 8 | 9 | 10 | 11, { shop: string; when: string; perk: string; art: string; bg: string; fg: string; pop: string }> = {
   4: { shop: "삼진닭강정", when: "삼진 5개면", perk: "닭강정 한 컵", art: "🍗", bg: "#c8372b", fg: "#fff6e0", pop: "#ffd84d" },
   5: { shop: "늦은밤 국수", when: "이기면", perk: "군만두 한 접시", art: "🍜", bg: "#23463c", fg: "#f4ecd6", pop: "#ffcf6b" },
   6: { shop: "토닥국밥", when: "지면", perk: "수육 한 접시", art: "🍲", bg: "#4a4f63", fg: "#f1ede4", pop: "#ffc79a" },
   7: { shop: "9회말 커피", when: "삼진 5개면", perk: "쿠키 2개", art: "🍪", bg: "#efe0c6", fg: "#4a2f1d", pop: "#a8481f" },
   8: { shop: "도루와플", when: "도루 나오면", perk: "아이스크림 와플", art: "🧇", bg: "#f8d66d", fg: "#3d2a12", pop: "#b5321f" },
+  9: { shop: "막차전 우동", when: "이기면", perk: "유부초밥 2개", art: "🍥", bg: "#1f3a5c", fg: "#eef4fb", pop: "#ffd479" },
+  10: { shop: "불펜 닭꼬치", when: "삼진 5개면", perk: "닭꼬치 1개", art: "🍢", bg: "#5b2a1e", fg: "#ffeeda", pop: "#ffb74a" },
+  11: { shop: "연장 12회 호떡", when: "홈런 나오면", perk: "씨앗호떡 1개", art: "🥞", bg: "#e9f0d8", fg: "#2f3d1c", pop: "#b0461c" },
 };
 export function PosterArt({ p, line, cond }: { p: PosterId; line?: string; cond?: Cond }) {
   if (p === 1) return <div className="j-art j-p1"><div className="s">고척 88치킨</div><div className="h">홈런 나오면<br /><b>음료 서비스!</b></div><div className="e1">🍗</div><div className="e2">🥤</div></div>;
@@ -95,6 +98,11 @@ export function Marker({ p, w = 38, label, dim, line, cond }: { p: PosterId; w?:
       {label && <span className="j-nm">{label}</span>}
     </>
   );
+}
+
+/** 눌러서 펼치는 세부사항 */
+export function Fold({ title, children, className = "" }: { title: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return <details className={`j-fold ${className}`}><summary>{title}<i aria-hidden="true" /></summary><div className="in">{children}</div></details>;
 }
 
 export function Demo({ children = "시연용 예시" }: { children?: React.ReactNode }) {

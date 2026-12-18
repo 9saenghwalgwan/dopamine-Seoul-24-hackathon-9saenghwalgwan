@@ -5,11 +5,12 @@ import { Mascot } from "./Brand";
 import { CrowdTip } from "./Crowd";
 import { LiveGame } from "./Live";
 import {
-  ARRIVE_SEC, CATS, COND, CONFIRM_SEC, FEW, GAME_LEN, HOME, ME_ID, TEAMS, crowd, progressOf, type Cat, type Cond,
+  ARRIVE_SEC, CATS, COND, CONFIRM_SEC, DEADLINE, FEW, GAME_LEN, HOME, ME_ID, TEAMS, crowd, progressOf, type Cat, type Cond,
 } from "@/lib/jd/model";
 import { mapKind } from "@/lib/jd/mapEngine";
 import { useJd, type EvView, type Stage } from "@/lib/jd/store";
-import { Avatar, Demo, Face, Ic, Modal, Poster, Thumb } from "./parts";
+import { PersonDialog, type Person } from "./Person";
+import { Avatar, Demo, Face, Fold, Ic, Modal, Poster, Thumb } from "./parts";
 
 export const STAGE: Record<Stage, string> = {
   open: "선착순 응모 중",
@@ -28,8 +29,9 @@ const MISSED = "조건 혜택은 놓쳤어요 · 기본 혜택만";
 const tone = (st: Stage) => (st === "confirm" || st === "arrive" ? "hot" : st === "visited" ? "ok" : st === "noshow" || st === "full" || st === "closed" || st === "ended" ? "off" : "");
 
 export function StageTag({ v }: { v: EvView }) {
-  if (v.stage === "open") return <span className={`j-tag${v.seats <= FEW ? " hot" : ""}`}>응모 선착순 · {v.seats <= FEW ? `${v.seats}자리뿐!` : `${v.seats}자리 남음`}</span>;
+  if (v.stage === "open") return <span className={`j-tag${v.seats <= FEW ? " hot" : v.ev.late ? " ok" : ""}`}>{v.ev.late ? "늦참 환영" : "응모 선착순"} · {v.seats <= FEW ? `${v.seats}자리뿐!` : `${v.seats}자리 남음`}</span>;
   if (v.missed && v.stage === "late") return <span className="j-tag off">{MISSED}</span>;
+  if (v.ev.late && v.stage === "closed") return <span className="j-tag off">오늘 응모 마감</span>;
   const extra = v.stage === "confirm" || v.stage === "arrive" ? ` · ${v.left}초` : "";
   return <span className={`j-tag ${tone(v.stage)}`}>{v.stage === "waiting" ? `응모 완료 · ${COND[v.ev.cond].when} 알림` : STAGE[v.stage] + extra}</span>;
 }
@@ -49,7 +51,7 @@ export function CondProgress({ cond, missed }: { cond: Cond; missed?: boolean })
 /** 조건이 이뤄졌는데 확정하지 않아 혜택을 놓쳤을 때, 무엇을 놓쳤고 무엇이 남았는지 알린다 */
 function MissedNote({ v }: { v: EvView }) {
   if (!v.missed || (v.stage !== "late" && v.stage !== "arrive" && v.stage !== "ended")) return null;
-  return <div className="j-note bad j-pal"><Mascot mood="hug" size={56} /><span>방문 확정 시간(경기 뒤 30분)이 지나 조건 혜택({v.ev.perk})은 받을 수 없어요.{v.stage !== "ended" && <> 경기 뒤 1시간 안에 가면 기본 혜택({v.ev.basic})은 받아요.</>}</span></div>;
+  return <div className="j-note bad j-pal"><Mascot mood="hug" size={56} /><span>방문 확정 시간(경기 뒤 {v.ev.late ? "1시간" : "30분"})이 지나 조건 혜택({v.ev.perk})은 받을 수 없어요.{v.stage !== "ended" && <> 경기 뒤 1시간 안에 가면 기본 혜택({v.ev.basic})은 받아요.</>}</span></div>;
 }
 
 /* ---------- 이벤트 카드 ---------- */
@@ -73,19 +75,19 @@ export function EventCard({ v, onOpen, web, selected }: { v: EvView; onOpen: () 
 export function EventDetail({ v, web, onClose }: { v: EvView | null; web?: boolean; onClose: () => void }) {
   const { s, t, left, act } = useJd();
   const [scan, setScan] = useState(false);
+  const [who, setWho] = useState<Person | null>(null);
   if (!v) return null;
   const others = crowd(v.ev.id, Math.min(12, v.count - (v.mine ? 1 : 0)));
   const ppl = v.mine ? [{ id: ME_ID, team: s.team }, ...others] : others;
-  // 휴대폰에서는 포스터 옆이 좁아 아래에 넓게 펼친다
   const facts = (
-    <dl className="j-facts">
+    <Fold title="혜택·가격·영업 시간 보기"><dl className="j-facts">
       <dt>기본 혜택</dt><dd>{v.ev.basic} (방문 인증하면 항상)</dd>
       <dt>받는 법</dt><dd><b>주문한 테이블마다 1번.</b> 일행 중 한 명만 응모해도 돼요</dd>
       <dt>가격</dt><dd>{v.ev.menu} <Demo>예시 가격</Demo></dd>
       {v.ev.lottery && <><dt>추가 추첨</dt><dd>{v.ev.lottery.label}. 조건과 관계없이 뽑고, 방문 인증하면 결과가 보여요</dd></>}
       <dt>영업</dt><dd>{v.ev.until}까지 연장 영업 · 돔에서 도보 약 {v.ev.walk}분</dd>
-      <dt>응모</dt><dd>{v.count}/{v.ev.cap}명 · 선착순, 늦어도 1회말 종료에 응모 마감</dd>
-    </dl>
+      <dt>응모</dt><dd>{v.count}/{v.ev.cap}명 · 선착순, {v.ev.late ? <b>경기가 끝나고 1시간까지 응모 가능</b> : "늦어도 1회말 종료에 응모 마감"}</dd>
+    </dl></Fold>
   );
   return (
     <Modal open onClose={onClose} title={v.ev.shop} wide={web}>
@@ -96,26 +98,27 @@ export function EventDetail({ v, web, onClose }: { v: EvView | null; web?: boole
           <h3>⚾ {COND[v.ev.cond].label}<br /><em>{v.ev.perk}</em>{v.ev.perkMore && <small> ({v.ev.perkMore})</small>}</h3>
           <CondProgress cond={v.ev.cond} missed={v.missed} />
           {v.ev.say && <p className="j-say">“{v.ev.say}”</p>}
-          {web && facts}
         </div>
       </div>
-      {!web && facts}
+      {facts}
       <MissedNote v={v} />
       <Action v={v} web={web} left={left} onScan={() => setScan(true)} />
       {v.stage === "visited" && <Benefits v={v} />}
       <div className="j-sec">
-        <b>함께 응모한 사람 <small>공개: 아이디·응원 팀만</small></b>
-        <div className="j-faces">{ppl.slice(0, 10).map((p, i) => <span key={i} className="j-person"><Face id={p.id} team={p.team} /><span>{p.id}<small>{p.team}</small></span></span>)}</div>
+        <b>함께 응모한 사람 <small>누르면 프로필을 볼 수 있어요</small></b>
+        <div className="j-faces">{ppl.slice(0, 10).map((p, i) => <button type="button" key={i} className="j-person" onClick={() => setWho(p)} aria-label={`${p.id}님 프로필 보기`}><Face id={p.id} team={p.team} /><span>{p.id}<small>{p.team}</small></span></button>)}</div>
         {v.count > 10 && <small className="j-muted">외 {v.count - 10}명 <Demo /></small>}
       </div>
-      <ul className="j-rules">
+      <Fold title="응모 규칙 보기"><ul className="j-rules">
         <li>이벤트 조건은 <b>홈팀({HOME})</b> 기준이에요. 다른 팀을 응원해도 똑같이 참여할 수 있어요.</li>
-        <li>가게 좌석에 맞춰 <b>선착순 {v.ev.cap}명</b>까지 받아요. 자리가 차면 바로 마감되고, 남아 있어도 <b>1회말 종료</b>에 마감돼요. 같은 이벤트에는 한 번만 응모할 수 있어요.</li>
+        <li>가게 좌석에 맞춰 <b>선착순 {v.ev.cap}명</b>까지 받아요. 자리가 차면 바로 마감되고, 남아 있어도 {v.ev.late ? <><b>경기가 끝나고 1시간</b>(시연 {ARRIVE_SEC / 60}분)에</> : <><b>1회말 종료</b>에</>} 마감돼요. 같은 이벤트에는 한 번만 응모할 수 있어요.</li>
         <li>여러 곳에 응모해도 <b>방문 확정은 실제로 갈 곳만</b> 누르세요. 확정하지 않은 응모는 패널티가 없어요.</li>
-        <li>조건이 이뤄지면 <b>경기가 끝나고 30분</b>(시연 {CONFIRM_SEC}초)까지 확정할 수 있어요. 그 안에 확정하면 조건 혜택 대상이에요. 경기 뒤 <b>1시간 안</b>(시연 {ARRIVE_SEC / 60}분)에 가게 QR로 인증해요.</li>
+        {v.ev.late && <li><b>늦참 환영</b> 가게예요. 조건이 이미 이뤄진 뒤에 응모해도 바로 방문을 확정할 수 있어요.</li>}
+        <li>조건이 이뤄지면 {v.ev.late ? <><b>경기가 끝나고 1시간</b>(시연 {ARRIVE_SEC / 60}분)까지</> : <><b>경기가 끝나고 30분</b>(시연 {CONFIRM_SEC}초)까지</>} 확정할 수 있어요. 그 안에 확정하면 조건 혜택 대상이에요. 경기 뒤 <b>1시간 안</b>(시연 {ARRIVE_SEC / 60}분)에 가게 QR로 인증해요.</li>
         <li>확정하고 오지 않으면 단골 온도가 2.0도 내려가요.</li>
-      </ul>
+      </ul></Fold>
       {t === null && <p className="j-muted">경기가 아직 시작하지 않았어요. ‘경기 모의 시작’을 누르면 가상 경기가 중계돼요.</p>}
+      <PersonDialog p={who} onClose={() => setWho(null)} />
       <QrDialog open={scan} v={v} web={web} onClose={() => setScan(false)} />
     </Modal>
   );
@@ -129,7 +132,7 @@ function Action({ v, web, left, onScan }: { v: EvView; web?: boolean; left: numb
         ? <button type="button" className="j-btn big" onClick={() => act.join(v.ev.id)}>{Ic.ticket()} 응모하기 (응모권 1장 사용, 남은 {left}장)</button>
         : <div className="j-note">응모권을 다 썼어요. {s.tickets.length ? `표를 더 등록하면 1장당 응모권 ${perTicket}장을 더 받아요.` : `직관 티켓을 등록하면 기본 1장 대신 표 1장당 ${perTicket}장이 돼요.`}</div>;
     case "full": return <div className="j-note">선착순 {v.ev.cap}명이 모두 찼어요. 자리가 남은 다른 가게를 골라 보세요.</div>;
-    case "closed": return <div className="j-note">1회말이 끝나 응모가 마감됐어요.</div>;
+    case "closed": return <div className="j-note">{v.ev.late ? "오늘 이벤트가 끝났어요. 지도 화면의 ‘새 경기 열기’를 누르면 다시 응모할 수 있어요." : "1회말이 끝나 응모가 마감됐어요. 목록 앞쪽의 ‘늦참 환영’ 가게는 경기가 끝난 뒤에도 응모할 수 있어요."}</div>;
     case "waiting":
     case "late":
       return <button type="button" className="j-btn big ghost" onClick={() => act.confirm(v.ev.id)}>{v.stage === "late" ? "기본 혜택 받으러 갈게요 · 방문 확정" : "이 가게로 갈게요 · 방문 확정"}</button>;
@@ -237,10 +240,12 @@ export function TicketForm({ onDone }: { onDone?: () => void }) {
 
 /* ---------- 지도 탭: 목록 ---------- */
 export function EventList({ views, onOpen, web }: { views: EvView[]; onOpen: (id: string) => void; web?: boolean }) {
-  const { s } = useJd();
+  const { s, t } = useJd();
   const [cat, setCat] = useState<Cat | "전체">("전체");
   const [mineOnly, setMineOnly] = useState(false);
-  const list = views.filter((v) => (cat === "전체" || v.ev.cat === cat) && (!mineOnly || v.mine));
+  // 1회말이 지나면 내가 응모한 곳, 지금 응모할 수 있는 곳을 먼저 보여 준다
+  const rank = (v: EvView) => (t === null || t < DEADLINE ? 0 : v.mine ? 0 : v.stage === "open" ? 1 : 2);
+  const list = views.filter((v) => (cat === "전체" || v.ev.cat === cat) && (!mineOnly || v.mine)).sort((a, b) => rank(a) - rank(b));
   return (
     <>
       <div className="j-fl">
@@ -305,7 +310,7 @@ export function ProfileScreen({ web, view, setView }: { web?: boolean; view: "ap
 
         <section className="j-card">
           <h3>공개 정보</h3>
-          <p className="j-muted">다른 참여자에게는 <b>아이디와 응원 팀만</b> 보여요.</p>
+          <p className="j-muted">다른 참여자에게는 <b>아이디, 응원 팀, 단골 온도, 참여 이력</b>이 보여요. 전화번호와 티켓은 보이지 않아요.</p>
           <label className="j-field">응원 팀 (가상 팀)
             <select value={s.team} onChange={(e) => act.setTeam(e.target.value)}>{TEAMS.map((x) => <option key={x}>{x}</option>)}</select>
           </label>

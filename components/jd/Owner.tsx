@@ -1,35 +1,88 @@
 "use client";
+/** 사장님 화면. 화면마다 ‘지금 할 일’ 하나를 크게 보여 주고, 근거와 계산은 눌러서 펼친다 */
 import { useState } from "react";
+import { Qr } from "@/components/Qr";
 import { FORECAST, NIGHT_SHARE } from "@/lib/data";
 import {
-  CAP_MAX, CAP_MIN, COND, GAME_LEN, ARRIVE_SEC, MY_SHOP, PAST, ODDS, ODDS_SRC, PROFIT0, VISIT, breakEven, clampCap, crowd, oddsText, oddsTip, progressOf, won, type Cond,
+  ARRIVE_SEC, CAP_MAX, CAP_MIN, COND, GAME_LEN, ME_ID, MY_SHOP, ODDS, ODDS_SRC, PAST, PROFIT0, VISIT, breakEven, clampCap, crowd, frameAt, inningText, oddsText, oddsTip, progressOf, won, type Cond,
 } from "@/lib/jd/model";
 import { useJd } from "@/lib/jd/store";
-import { CrowdCard } from "./Crowd";
 import { Mascot } from "./Brand";
-import { LiveGame } from "./Live";
-import { Demo, Face, Poster } from "./parts";
+import { CrowdCard } from "./Crowd";
+import { PersonDialog, type Person } from "./Person";
+import { Demo, Face, Fold, Ic, Modal, Poster } from "./parts";
 
-const TAGS = { s: "예시값 · 검증 필요" };
+const BASIC = "어묵 국물 한 컵";
+/** 조건이 어떻게 됐는지 사장님께 하는 말 */
+const SAY: Record<Cond, { wait: string; hit: string; miss: string }> = {
+  hr: { wait: "홈런 아직이에요", hit: "홈런 나왔어요!", miss: "홈런 없이 끝났어요" },
+  hits10: { wait: "안타 10개 아직이에요", hit: "안타 10개 나왔어요!", miss: "안타 10개가 안 됐어요" },
+  win: { wait: "아직 경기 중이에요", hit: "홈팀이 이겼어요!", miss: "홈팀이 못 이겼어요" },
+  lose: { wait: "아직 경기 중이에요", hit: "홈팀이 졌어요", miss: "홈팀이 지지 않았어요" },
+  sb: { wait: "도루 아직이에요", hit: "도루 나왔어요!", miss: "도루 없이 끝났어요" },
+  k5: { wait: "삼진 5개 아직이에요", hit: "삼진 5개 나왔어요!", miss: "삼진 5개가 안 됐어요" },
+};
+const clock = (hm: string) => { const [h, m] = hm.split(":").map(Number); return `밤 ${h > 12 ? h - 12 : h}시${m ? " 반" : ""}`; };
 
-/* ① 오늘 준비: 사전 분석 후 연장 영업을 미리 고른다 */
+/** 시연용 경기 조작. 사장님이 할 일과 헷갈리지 않게 따로 둔다 */
+function DemoGame() {
+  const { t, act } = useJd();
+  const f = frameAt(t), over = t !== null && t >= GAME_LEN;
+  return (
+    <section className="j-demo-game" aria-label="시연용 경기">
+      <p><b>시연용 경기</b> {t === null ? "아직 시작 전" : `${inningText(t)} · 원정 ${f.away} : ${f.home} 홈`}</p>
+      <div>
+        {t === null && <button type="button" className="j-btn ghost" onClick={act.start}>▶ 경기 시작해 보기</button>}
+        {t !== null && !over && <><button type="button" className="j-btn ghost" onClick={act.skip}>다음 장면</button><button type="button" className="j-btn ghost" onClick={act.toEnd}>경기 끝으로</button></>}
+        {over && <><button type="button" className="j-btn ghost" onClick={act.skip}>1분 빨리 감기</button><button type="button" className="j-btn ghost" onClick={act.restartGame}>새 경기로 다시 하기</button></>}
+      </div>
+      <small>체험할 때만 쓰는 단추예요. 실제로는 경기가 저절로 따라와요.</small>
+    </section>
+  );
+}
+
+/* ---------- ① 오늘 준비 ---------- */
 export function PrepScreen({ web }: { web?: boolean }) {
   const { s, act } = useJd();
+  const { open, until, decided } = s.plan;
   const max = Math.max(...FORECAST.predicted, ...FORECAST.actual);
-  const avg = Math.round(PAST.reduce((a, p) => a + p.joined, 0) / PAST.length);
   return (
-    <div className={web ? "j-cols" : ""}>
+    <div className={`j-own${web ? " j-cols" : ""}`}>
       <div>
-        <section className="j-card j-hero-o">
-          <small>다음 홈경기 · 시연용 일정</small>
-          <b>토요일 19:00 · 고척스카이돔</b>
-          <div className="big">평소보다 약 <em>6,300명</em> 더</div>
-          <p>경기 날 22시, 고척1동에 평소보다 더 있는 사람 수(생활인구 증가분 예측). 식당 손님 수가 아니에요. 예측 범위 3,400~9,200명, 2026년 67경기 시험 오차 중앙값 1,563명.</p>
-          <small className="j-srcl">서울특별시 공공데이터(열린데이터광장) OA-23016 행정동별 생활인구 · 지난 경기 날(2026-10-07) 기준</small>
+        <section className="j-card j-ask">
+          <small>이번 토요일 저녁 7시 · 고척돔 야구 경기 <Demo>예시 일정</Demo></small>
+          {decided ? (
+            <>
+              <h2>{open ? <>{clock(until)}까지<br />열기로 했어요</> : "이번에는 쉬기로 했어요"}</h2>
+              {open && <button type="button" className="j-btn org big" onClick={() => act.setOTab("make")}>다음: 이벤트 걸기</button>}
+              <button type="button" className="j-btn ghost big" onClick={() => act.setPlan({ decided: false })}>다시 정하기</button>
+            </>
+          ) : (
+            <>
+              <h2>늦게까지 여실래요?</h2>
+              <p>밤 10시에도 동네에 사람이 평소보다 <b>약 6,300명</b> 더 있을 거예요.<br /><small>동네 전체를 어림한 수예요. 우리 가게 손님 수는 아니에요.</small></p>
+              <div className="j-pick two">
+                <button type="button" className={open ? "on" : ""} aria-pressed={open} onClick={() => act.setPlan({ open: true })}>늦게 열게요</button>
+                <button type="button" className={!open ? "on" : ""} aria-pressed={!open} onClick={() => act.setPlan({ open: false })}>이번엔 쉴게요</button>
+              </div>
+              {open && (
+                <>
+                  <h3>몇 시까지 열까요? <small>평소 {clock(MY_SHOP.usual)}</small></h3>
+                  <div className="j-pick three">
+                    {["22:00", "22:30", "23:00", "23:30", "24:00"].map((x) => <button type="button" key={x} className={until === x ? "on" : ""} aria-pressed={until === x} onClick={() => act.setPlan({ until: x })}>{clock(x)}</button>)}
+                  </div>
+                </>
+              )}
+              <button type="button" className="j-btn org big" onClick={() => act.setPlan({ decided: true })}>{open ? `${clock(until)}까지 열기` : "이번엔 쉬기"}</button>
+              <small className="c">나중에 다시 바꿀 수 있어요</small>
+            </>
+          )}
         </section>
-        <CrowdCard />
-        <section className="j-card">
-          <h3>지난 경기 날 시간대별 인구 증가</h3>
+      </div>
+      <div>
+        <Fold title="사람이 더 많다는 근거 보기">
+          <p>서울시가 공개하는 동네 인구로 예측했어요. <b>우리 가게 손님 수가 아니라 고척1동에 있는 사람 수</b>예요. 적으면 3,400명, 많으면 9,200명으로 봐요.</p>
+          <h4>지난 경기 날 시간대별로 늘어난 사람</h4>
           <div className="j-bars" role="img" aria-label="19시부터 23시까지 예측과 실제 증가 인구 막대">
             {FORECAST.hours.map((h, i) => (
               <div key={h} className="col">
@@ -39,50 +92,45 @@ export function PrepScreen({ web }: { web?: boolean }) {
             ))}
           </div>
           <div className="j-legend"><span><i className="p" />예측</span><span><i className="a" />실제</span></div>
-          <p className="j-muted">경기가 끝나는 21~22시에도 사람이 남아 있어요. 그런데 이 골목 식당은 저녁 결제 100건당 밤(21~24시) 결제가 <b>{NIGHT_SHARE.find((x) => x.name.startsWith("고척"))?.value}건</b>으로 서울 평균 {NIGHT_SHARE.find((x) => x.name === "서울 평균")?.value}건의 절반이에요. <small>(OA-22175 추정매출, 2025년, 팀 분석)</small></p>
-        </section>
-      </div>
-      <div>
-        <section className="j-card">
-          <h3>지난 경기 날 이 골목 이벤트 기록 <Demo /></h3>
-          <table className="j-tbl">
-            <thead><tr><th>날짜</th><th>응모</th><th>확정</th><th>QR 방문</th><th>조건</th></tr></thead>
-            <tbody>{PAST.map((p) => <tr key={p.day}><td>{p.day}</td><td>{p.joined}</td><td>{p.confirmed}</td><td>{p.visited}</td><td>{p.hit ? "달성" : "미달"}</td></tr>)}</tbody>
-          </table>
-          <p className="j-muted">이벤트당 평균 응모 {avg}명. 기록이 쌓일수록 예상 손님 수가 정확해지고, 사장님의 신뢰가 쌓여요.</p>
-        </section>
-        <section className="j-card j-decide">
-          <h3>연장 영업 미리 정하기</h3>
-          <p className="j-muted">당일이 아니라 <b>경기 며칠 전</b>에 통계를 보고 정해요. 정한 뒤에는 응모·방문 확정 인원이 예상 손님 수로 쌓여요.</p>
-          <div className="j-seg">
-            <button type="button" className={s.plan.open ? "on" : ""} onClick={() => act.setPlan({ open: true, decided: false })}>연장 영업 함</button>
-            <button type="button" className={!s.plan.open ? "on" : ""} onClick={() => act.setPlan({ open: false, decided: false })}>이번엔 쉼</button>
-          </div>
-          {s.plan.open && (
-            <label className="j-field">마감 시각 <small>(평소 {MY_SHOP.usual})</small>
-              <select value={s.plan.until} onChange={(e) => act.setPlan({ until: e.target.value, decided: false })}>{["22:00", "22:30", "23:00", "23:30", "24:00"].map((x) => <option key={x}>{x}</option>)}</select>
-            </label>
-          )}
-          <button type="button" className="j-btn org big" onClick={() => { act.setPlan({ decided: true }); if (s.plan.open) act.setOTab("make"); }}>{s.plan.decided ? "✓ 정했어요" : "이대로 미리 정하기"}</button>
-          {s.plan.decided && <p className="j-okmsg">{s.plan.open ? `평소 ${MY_SHOP.usual} → ${s.plan.until}까지 연장 영업. 다음은 ② 이벤트 걸기예요.` : "이번 경기는 쉬어요."}</p>}
-        </section>
+          <p>그런데 이 골목 식당은 저녁에 100번 결제할 때 밤에는 <b>{NIGHT_SHARE.find((x) => x.name.startsWith("고척"))?.value}번</b>뿐이에요. 서울 평균은 {NIGHT_SHARE.find((x) => x.name === "서울 평균")?.value}번이에요.</p>
+          <small className="j-srcl">서울특별시 공공데이터(열린데이터광장) OA-23016 행정동별 생활인구(2026-10-07 경기 날), OA-22175 추정매출(2025년, 팀 분석). 2026년 67경기로 시험한 오차 중앙값 1,563명</small>
+        </Fold>
+        <Fold title="지금 고척돔에 사람이 얼마나 있나"><CrowdCard /></Fold>
+        <Fold title="지난 경기 날 우리 골목 기록"><PastTable /></Fold>
       </div>
     </div>
   );
 }
 
-/* ② 이벤트 걸기: 추천, 프로모션 분석, 포스터, 손익 */
-const PRESETS: { title: string; why: string; cond: Cond; promo: "service" | "discount"; lottery: boolean; perk: string; cost: number; discount: number }[] = [
-  { title: "처음이라면", why: "자주 이뤄지고 비용이 적어요", cond: "k5", promo: "service", lottery: false, perk: "어묵 두 꼬치", cost: 1200, discount: 10 },
-  { title: "경기가 더 재밌게", why: "모두가 기다리는 장면이에요", cond: "hr", promo: "service", lottery: false, perk: "떡볶이 1인분 서비스", cost: 4000, discount: 10 },
-  { title: "크게 한 번", why: "추첨으로 기대를 키워요", cond: "win", promo: "discount", lottery: true, perk: "", cost: 0, discount: 10 },
+function PastTable({ today }: { today?: { joined: number; confirmed: number; visited: number } }) {
+  return (
+    <>
+      <table className="j-tbl">
+        <thead><tr><th>날짜</th><th>신청</th><th>온다고 함</th><th>실제로 옴</th></tr></thead>
+        <tbody>
+          {today && <tr className="sum"><td>오늘</td><td>{today.joined}명</td><td>{today.confirmed}명</td><td>{today.visited}팀</td></tr>}
+          {PAST.map((p) => <tr key={p.day}><td>{p.day}</td><td>{p.joined}명</td><td>{p.confirmed}명</td><td>{p.visited}팀</td></tr>)}
+        </tbody>
+      </table>
+      <p>기록이 쌓일수록 몇 분이 오실지 더 잘 맞힐 수 있어요. <Demo /></p>
+    </>
+  );
+}
+
+/* ---------- ② 이벤트 걸기 ---------- */
+const PRESETS: { title: string; cond: Cond; promo: "service" | "discount"; lottery: boolean; perk: string; cost: number; discount: number; icon: string }[] = [
+  { title: "작은 선물을 자주", cond: "k5", promo: "service", lottery: false, perk: "어묵 두 꼬치", cost: 1200, discount: 10, icon: "🍢" },
+  { title: "다 같이 기다리는 홈런", cond: "hr", promo: "service", lottery: false, perk: "떡볶이 1인분 서비스", cost: 4000, discount: 10, icon: "🥘" },
+  { title: "이기는 날 크게", cond: "win", promo: "discount", lottery: true, perk: "", cost: 0, discount: 10, icon: "🎁" },
 ];
 const LINES = ["경기 끝나도 불 켜 둘게요", "한 방 나오면 저희 집입니다", "이기고 오세요, 불 켜 둘게요", "뛰는 만큼 배고프잖아요"];
 
 export function MakeScreen({ web }: { web?: boolean }) {
-  const { s, act } = useJd();
+  const { s, t, act } = useJd();
   const m = s.my;
   const [inp, setInp] = useState({ spend: PROFIT0.spend, margin: PROFIT0.margin, labor: PROFIT0.labor });
+  const [ask, setAsk] = useState(false);
+  const perk = m.promo === "discount" ? `음식값 ${m.discount}% 할인` : m.perkLabel || "서비스 메뉴";
   const perkCost = m.promo === "discount" ? Math.round(inp.spend * m.discount / 100) : m.perkCost;
   const lotteryCost = m.lottery ? Math.round(inp.spend * 0.9) : 0;
   const past = Math.round(PAST.reduce((a, p) => a + p.joined, 0) / PAST.length);
@@ -95,114 +143,123 @@ export function MakeScreen({ web }: { web?: boolean }) {
     const b = breakEven({ ...base, perk: hit ? perkCost : 0, lottery: lotteryCost, fee });
     return pays * b.per - b.fixed;
   };
-  const be = (fee: number) => breakEven({ ...base, perk: perkCost, lottery: lotteryCost, fee }).be;
-  const ex = [
-    { n: "①", name: "기본만", perk: 0, lot: 0 },
-    { n: "②", name: "조건 달성", perk: 4000, lot: 0 },
-    { n: "③", name: "추첨", perk: 0, lot: 36000 },
-    { n: "④", name: "조건+추첨", perk: 4000, lot: 36000 },
-  ];
+  const { per, be } = breakEven({ ...base, perk: perkCost, lottery: lotteryCost, fee: 0 });
+  const beMiss = breakEven({ ...base, perk: 0, lottery: lotteryCost, fee: 0 }).be;
+  const later = breakEven({ ...base, perk: perkCost, lottery: lotteryCost, fee: PROFIT0.fee });
+  const when = COND[m.cond].when;
+  const locked = t !== null && t <= GAME_LEN + ARRIVE_SEC;
+
+  if (m.published) {
+    return (
+      <div className={`j-own${web ? " j-cols" : ""}`}>
+        <div>
+          <section className="j-card j-ask ok">
+            <h2>이벤트가 걸려 있어요</h2>
+            <div className="j-sum"><Poster p="me" w={104} line={m.line} cond={m.cond} /><p><b>{when}<br />{perk}</b>{m.lottery && <span>한 분 뽑아 90% 할인</span>}<span>먼저 신청한 {cap}명까지</span><span>{clock(s.plan.until)}까지 영업</span></p></div>
+            <button type="button" className="j-btn org big" onClick={() => act.setOTab("guests")}>다음: 손님 확인</button>
+            {locked
+              ? <p className="j-note">경기가 시작돼서 지금은 바꿀 수 없어요. 손님과 한 약속이에요.</p>
+              : <div className="j-pick two"><button type="button" onClick={() => act.setMy({ published: false })}>고치기</button><button type="button" onClick={() => setAsk(true)}>내리기</button></div>}
+          </section>
+        </div>
+        <Modal open={ask} onClose={() => setAsk(false)} title="이벤트를 내릴까요?">
+          <div className="j-own"><p>손님 지도에서 사라져요. 나중에 다시 올릴 수 있어요.</p>
+            <button type="button" className="j-btn hot big" onClick={() => { act.takeDown(); setAsk(false); }}>이벤트 내리기</button>
+            <button type="button" className="j-btn ghost big" onClick={() => setAsk(false)}>그대로 두기</button></div>
+        </Modal>
+      </div>
+    );
+  }
   return (
-    <div className={web ? "j-cols" : ""}>
+    <div className={`j-own${web ? " j-cols" : ""}`}>
       <div>
-        {!s.plan.decided && <div className="j-note">① 오늘 준비에서 연장 영업을 먼저 정하면 좋아요. (지금은 {s.plan.until}까지로 가정)</div>}
         <section className="j-card">
-          <h3>추천 세 가지</h3>
+          <h3><i className="n">1</i>무엇을 걸까요?</h3>
           <div className="j-presets">
-            {PRESETS.map((p) => (
-              <button type="button" key={p.title} className={m.cond === p.cond && m.promo === p.promo && m.lottery === p.lottery ? "on" : ""}
-                onClick={() => act.setMy({ cond: p.cond, promo: p.promo, lottery: p.lottery, ...(p.perk ? { perkLabel: p.perk, perkCost: p.cost } : {}), discount: p.discount, published: false })}>
-                <b>{p.title}</b><small>{COND[p.cond].short} · {p.promo === "service" ? p.perk : `${p.discount}% 할인`}{p.lottery ? " + 추첨" : ""}</small><small className="j-muted">{p.why} · {oddsText(p.cond)}</small>
-              </button>
-            ))}
+            {PRESETS.map((p) => {
+              const on = m.cond === p.cond && m.promo === p.promo && m.lottery === p.lottery && (p.promo === "discount" ? m.discount === p.discount : m.perkLabel === p.perk);
+              return (
+                <button type="button" key={p.title} className={on ? "on" : ""} aria-pressed={on}
+                  onClick={() => act.setMy({ cond: p.cond, promo: p.promo, lottery: p.lottery, ...(p.perk ? { perkLabel: p.perk, perkCost: p.cost } : {}), discount: p.discount })}>
+                  <i aria-hidden="true">{p.icon}</i>
+                  <span><small>{p.title}</small><b>{COND[p.cond].when}<br />{p.promo === "service" ? p.perk : `음식값 ${p.discount}% 할인`}</b><small>{oddsText(p.cond)} 이뤄져요{p.lottery ? " · 한 분 뽑아 90% 할인" : ""}</small></span>
+                  <em>{on ? "✓ 골랐어요" : "고르기"}</em>
+                </button>
+              );
+            })}
           </div>
         </section>
         <section className="j-card">
-          <h3>조건과 혜택</h3>
-          <div className="j-chips">{(Object.keys(COND) as Cond[]).map((c) => <button type="button" key={c} className={m.cond === c ? "on" : ""} onClick={() => act.setMy({ cond: c, published: false })}>{COND[c].short} <small>{Math.round(ODDS[c] * 100)}%</small></button>)}</div>
-          <p className="j-odds">⚾ {COND[m.cond].label} · <b>{oddsText(m.cond)} 이뤄져요</b><br />{oddsTip(m.cond)}<small>{ODDS_SRC}. 상대 팀과 선발 투수에 따라 달라져요.</small></p>
-          <div className="j-seg">
-            <button type="button" className={m.promo === "service" ? "on" : ""} onClick={() => act.setMy({ promo: "service", published: false })}>서비스 메뉴</button>
-            <button type="button" className={m.promo === "discount" ? "on" : ""} onClick={() => act.setMy({ promo: "discount", published: false })}>할인</button>
+          <h3><i className="n">2</i>몇 명까지 받을까요?</h3>
+          <div className="j-step">
+            <button type="button" aria-label="5명 줄이기" disabled={cap <= CAP_MIN} onClick={() => act.setMy({ cap: clampCap(cap - 5) })}>−</button>
+            <output aria-live="polite">{cap}명</output>
+            <button type="button" aria-label="5명 늘리기" disabled={cap >= CAP_MAX} onClick={() => act.setMy({ cap: clampCap(cap + 5) })}>+</button>
           </div>
-          {m.promo === "service" ? (
-            <div className="j-row2">
-              <label className="j-field">메뉴<input value={m.perkLabel} onChange={(e) => act.setMy({ perkLabel: e.target.value, published: false })} /></label>
-              <label className="j-field">결제 1건당 원가<input type="number" step={500} value={m.perkCost} onChange={(e) => act.setMy({ perkCost: +e.target.value || 0, published: false })} /></label>
-            </div>
-          ) : (
-            <label className="j-field">할인율 <b>{m.discount}%</b> <small>(결제 1건 {won(inp.spend)} 기준 {won(perkCost)})</small>
-              <input type="range" min={5} max={30} step={5} value={m.discount} onChange={(e) => act.setMy({ discount: +e.target.value, published: false })} />
-            </label>
-          )}
-          <label className="j-field">응모 정원 (선착순)
-            <input type="number" min={CAP_MIN} max={CAP_MAX} value={m.cap || ""} onChange={(e) => act.setMy({ cap: +e.target.value || 0, published: false })} onBlur={() => m.cap !== cap && act.setMy({ cap })} />
-            <small>이벤트 손님에게 내줄 좌석 수만큼 {CAP_MIN}~{CAP_MAX}명으로 정해요. 자리가 차면 응모가 바로 마감돼요.</small>
-          </label>
-          <label className="j-check"><input type="checkbox" checked={m.lottery} onChange={(e) => act.setMy({ lottery: e.target.checked, published: false })} /> 추첨 병행: 응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원) <small>(비용 약 {won(Math.round(inp.spend * 0.9))}, 손님 수와 관계없이 나가는 고정비)</small></label>
-          <small className="j-muted">기본 혜택 ‘어묵 국물 한 컵’(건당 1,000원 예시)은 방문 인증하면 항상 나가요. 혜택은 모두 주문한 테이블(결제 1건)마다 1번이에요.</small>
-        </section>
-        <section className="j-card j-postermake">
-          <h3>AI 포스터</h3>
-          <div className="j-pm">
-            <Poster p="me" w={120} line={m.line} cond={m.cond} />
-            <div>
-              <label className="j-field">한마디<input value={m.line} maxLength={16} onChange={(e) => act.setMy({ line: e.target.value, published: false })} /></label>
-              <div className="j-chips">{LINES.map((l) => <button type="button" key={l} className={m.line === l ? "on" : ""} onClick={() => act.setMy({ line: l, published: false })}>{l}</button>)}</div>
-              <small className="j-muted">가상의 사장님 ‘연장순’ 그림으로 만든 시연용 포스터예요.</small>
-            </div>
-          </div>
+          <p>이만큼 신청하면 저절로 마감돼요.</p>
         </section>
       </div>
       <div>
-        <section className="j-card j-analysis">
-          <h3>프로모션 분석 <Demo>{TAGS.s}</Demo></h3>
-          <div className="j-row3">
-            <label className="j-field">결제 1건<input type="number" step={1000} value={inp.spend} onChange={(e) => setInp({ ...inp, spend: +e.target.value || 0 })} /></label>
-            <label className="j-field">마진율 %<input type="number" step={5} value={Math.round(inp.margin * 100)} onChange={(e) => setInp({ ...inp, margin: (+e.target.value || 0) / 100 })} /></label>
-            <label className="j-field">인건비<input type="number" step={1000} value={inp.labor} onChange={(e) => setInp({ ...inp, labor: +e.target.value || 0 })} /></label>
-          </div>
-          <small className="j-muted">결제 1건 4만 원은 고척1동 밤 결제 1건 평균(OA-22175), 인건비는 2026 최저시급 10,320원 × 2.5시간. 마진 30%는 보수적인 가정이에요. 사장님 가게 값으로 바꿔 보세요.</small>
-          <div className="j-kpis">
-            <div><small>예상 응모</small><b>{avg}명</b><small>{past > cap ? `지난 평균 ${past}명 · 정원에서 마감` : "지난 경기 평균"}</small></div>
-            <div><small>예상 결제</small><b>{payHit}건 / {payMiss}건</b><small>조건 달성 / 미달 날</small></div>
-            <div><small>추첨 비용</small><b>{won(lotteryCost)}</b><small>{m.lottery ? "당첨 1건" : "추첨 없음"}</small></div>
-          </div>
-          <div className="j-be">
-            <div><small>손익분기 (시범 · 사장님 수수료 0원)</small><b>결제 {be(0) ?? "—"}건</b></div>
-            <div><small>손익분기 (확산 · 인증 1건 1,000원)</small><b>결제 {be(PROFIT0.fee) ?? "—"}건</b></div>
-          </div>
-          <table className="j-tbl">
-            <thead><tr><th></th><th>달성한 날</th><th>미달한 날</th></tr></thead>
-            <tbody>
-              <tr><td>시범 단계 남는 돈</td><td>{won(leftOn(payHit, true, 0))}</td><td>{won(leftOn(payMiss, false, 0))}</td></tr>
-              <tr><td>확산 단계 남는 돈</td><td>{won(leftOn(payHit, true, PROFIT0.fee))}</td><td>{won(leftOn(payMiss, false, PROFIT0.fee))}</td></tr>
-              <tr className="sum"><td>시범 단계 하루 평균 ({COND[m.cond].short} {Math.round(ODDS[m.cond] * 100)}% 반영)</td><td colSpan={2}>{won(ODDS[m.cond] * leftOn(payHit, true, 0) + (1 - ODDS[m.cond]) * leftOn(payMiss, false, 0))}</td></tr>
-            </tbody>
-          </table>
-          <p className="j-muted">방문율(달성 1/3, 미달 1/6)은 <b>가정</b>이에요. 시범에서 QR 기록으로 바꿔요. 매출이 아니라 남는 돈(마진 − 혜택 − 인건비)이에요.</p>
-          <h4>혜택 수준별 손익분기 예시 <small>(결제 4만 원·마진 30% 기준)</small></h4>
-          <table className="j-tbl">
-            <thead><tr><th>예시</th><th>건당 남는 돈</th><th>고정 부담</th><th>손익분기 (시범/확산)</th></tr></thead>
-            <tbody>
-              {ex.map((x) => {
-                const b0 = breakEven({ ...PROFIT0, perk: x.perk, lottery: x.lot, fee: 0 }), b1 = breakEven({ ...PROFIT0, perk: x.perk, lottery: x.lot, fee: PROFIT0.fee });
-                return <tr key={x.n}><td>{x.n} {x.name}</td><td>{b0.per.toLocaleString()} / {b1.per.toLocaleString()}</td><td>{b0.fixed.toLocaleString()}</td><td><b>{b0.be}건 / {b1.be}건</b></td></tr>;
-              })}
-            </tbody>
-          </table>
-          <p className="j-muted">혜택을 세게 걸수록 손익분기가 올라가요. 가게 값과 혜택을 넣으면 몇 건부터 남는지 <b>미리</b> 보고 결정해요.</p>
-        </section>
         <section className="j-card">
-          <button type="button" className="j-btn org big" onClick={() => act.setMy({ published: true })} disabled={m.published}>{m.published ? "✓ 이벤트를 올렸어요 · 참여자 지도에 보여요" : "이벤트 올리기"}</button>
-          {m.published && <button type="button" className="j-link" onClick={() => act.setOTab("guests")}>③ 손님 확인으로</button>}
+          <h3><i className="n">3</i>확인하고 올리기</h3>
+          <div className="j-sum"><Poster p="me" w={104} line={m.line} cond={m.cond} /><p><b>{when}<br />{perk}</b>{m.lottery && <span>한 분 뽑아 90% 할인</span>}<span>먼저 신청한 {cap}명까지</span><span>{clock(s.plan.until)}까지 영업</span></p></div>
+          <ul className="j-money">
+            <li><b>앱에 내는 돈 0원</b><span>카드 등록도 없어요</span><span>나중에는 실제로 온 테이블마다 {won(PROFIT0.fee)}을 받을 계획이에요</span></li>
+            <li><b>내가 드리는 것</b><span>오신 테이블마다 {BASIC} <i>(약 {won(PROFIT0.basic)})</i></span><span>{when} {perk}도 <i>(약 {won(perkCost)})</i></span>{m.lottery && <span>뽑힌 한 분께 90% 할인 (약 {won(lotteryCost)})</span>}</li>
+            {be === null
+              ? <li className="bad"><b>지금 혜택이면 팔수록 손해예요</b><span>혜택을 줄여 주세요</span></li>
+              : <li><b>{be}테이블부터 남아요 <Demo>예시 계산</Demo></b>{beMiss !== null && beMiss < be && <span>{perk} 안 나가는 날은 {beMiss}테이블부터 남아요</span>}<span>그보다 적으면 손해예요. 손님이 없으면 늦게 연 인건비 {won(inp.labor)}이 나가요</span></li>}
+          </ul>
         </section>
+        <Fold title="내 마음대로 바꾸기 (안 해도 돼요)">
+          <h4>언제 드릴까요?</h4>
+          <div className="j-pick">{(Object.keys(COND) as Cond[]).map((c) => <button type="button" key={c} className={m.cond === c ? "on" : ""} aria-pressed={m.cond === c} onClick={() => act.setMy({ cond: c })}><b>{COND[c].when}</b><small>{oddsText(c)}</small></button>)}</div>
+          <p>{oddsTip(m.cond)} <small>{ODDS_SRC}. 상대 팀과 선발 투수에 따라 달라져요.</small></p>
+          <h4>무엇을 드릴까요?</h4>
+          <div className="j-pick two">
+            <button type="button" className={m.promo === "service" ? "on" : ""} aria-pressed={m.promo === "service"} onClick={() => act.setMy({ promo: "service" })}>메뉴를 드려요</button>
+            <button type="button" className={m.promo === "discount" ? "on" : ""} aria-pressed={m.promo === "discount"} onClick={() => act.setMy({ promo: "discount" })}>깎아 드려요</button>
+          </div>
+          {m.promo === "service" ? (
+            <>
+              <label className="j-field">드릴 메뉴<input value={m.perkLabel} maxLength={20} onChange={(e) => act.setMy({ perkLabel: e.target.value })} /></label>
+              <label className="j-field">한 테이블에 드는 재료값 (원)<input type="number" inputMode="numeric" min={0} step={500} value={m.perkCost} onChange={(e) => act.setMy({ perkCost: Math.max(0, +e.target.value || 0) })} /></label>
+            </>
+          ) : (
+            <label className="j-field">{m.discount}% 깎아 드려요<input type="range" min={5} max={30} step={5} value={m.discount} onChange={(e) => act.setMy({ discount: +e.target.value })} /></label>
+          )}
+          <label className="j-check"><input type="checkbox" checked={m.lottery} onChange={(e) => act.setMy({ lottery: e.target.checked })} /> <span>한 분을 뽑아 크게 깎아 드리기<small>음식값 90% 할인, 최대 5만 원. 약 {won(Math.round(inp.spend * 0.9))}이 나가요</small></span></label>
+          <label className="j-field">포스터에 넣을 한마디<input value={m.line} maxLength={16} onChange={(e) => act.setMy({ line: e.target.value })} /></label>
+          <div className="j-pick">{LINES.map((l) => <button type="button" key={l} className={m.line === l ? "on" : ""} aria-pressed={m.line === l} onClick={() => act.setMy({ line: l })}>{l}</button>)}</div>
+        </Fold>
+        <Fold title="얼마 남을지 자세히 보기">
+          <p>지난 경기처럼 신청하면 이렇게 돼요. <Demo>예시 계산</Demo></p>
+          <table className="j-tbl">
+            <thead><tr><th></th><th>오는 테이블</th><th>남는 돈</th></tr></thead>
+            <tbody>
+              <tr><td>{SAY[m.cond].hit.replace("!", "")}</td><td>약 {payHit}</td><td>{won(leftOn(payHit, true, 0))}</td></tr>
+              <tr><td>{SAY[m.cond].miss}</td><td>약 {payMiss}</td><td>{won(leftOn(payMiss, false, 0))}</td></tr>
+              <tr className="sum"><td colSpan={2}>하루 평균으로 치면</td><td>{won(ODDS[m.cond] * leftOn(payHit, true, 0) + (1 - ODDS[m.cond]) * leftOn(payMiss, false, 0))}</td></tr>
+            </tbody>
+          </table>
+          <h4>우리 가게 숫자로 바꿔 보기</h4>
+          <label className="j-field">한 테이블이 쓰는 돈 (원)<input type="number" inputMode="numeric" step={1000} value={inp.spend} onChange={(e) => setInp({ ...inp, spend: +e.target.value || 0 })} /></label>
+          <label className="j-field">만 원 팔면 남는 돈 (원)<input type="number" inputMode="numeric" step={500} value={Math.round(inp.margin * 10000)} onChange={(e) => setInp({ ...inp, margin: (+e.target.value || 0) / 10000 })} /></label>
+          <label className="j-field">늦게 여는 인건비 (원)<input type="number" inputMode="numeric" step={1000} value={inp.labor} onChange={(e) => setInp({ ...inp, labor: +e.target.value || 0 })} /></label>
+          <p>{when} 한 테이블에 <b>{won(per)}</b>이 남아요.</p>
+          <p><b>나중에는요?</b> 효과가 확인되면 실제로 온 테이블마다 {won(PROFIT0.fee)}씩 받을 계획이에요. 그때는 {later.be === null ? "지금 혜택으로는 남지 않아요" : `${later.be}테이블부터 남아요`}. 지금은 0원이에요.</p>
+          <small className="j-srcl">한 테이블 4만 원은 고척1동 밤 결제 1건 평균(OA-22175), 인건비는 2026 최저시급 10,320원 × 2.5시간. 만 원에 3,000원 남는 것과 신청한 손님 가운데 실제로 오는 비율(이뤄진 날 3명 중 1명, 아닌 날 6명 중 1명)은 가정이에요.</small>
+        </Fold>
+      </div>
+      <div className="j-cta">
+        <button type="button" className="j-btn org big" onClick={() => act.setMy({ published: true, cap })}>이 이벤트 올리기</button>
+        <small><b>{when} {perk} · {cap}명까지</b><br />앱에 내는 돈 0원 · 손님이 없으면 인건비 {won(inp.labor)}은 나가요<br />경기 전까지 고치거나 내릴 수 있어요</small>
       </div>
     </div>
   );
 }
 
-/* ③ 손님 확인 */
+/* ---------- ③ 손님 확인 ---------- */
 function useMyStats() {
   const { s, t, events, view } = useJd();
   const v = events.map(view).find((x) => x.ev.id === "me");
@@ -215,55 +272,107 @@ function useMyStats() {
   const arriveProg = over ? Math.min(1, (t! - GAME_LEN) / (ARRIVE_SEC * 0.6)) : 0;
   const visitOthers = Math.round(others * (v.result === "hit" ? VISIT.hit : VISIT.miss) * arriveProg);
   const visited = visitOthers + (v.visited ? 1 : 0);
-  return { v, others, confirmed, confOthers, visited, over, s };
+  return { v, others, confirmed, confOthers, visitOthers, visited, over, done: arriveProg === 1, s };
+}
+
+function NoEvent() {
+  const { act } = useJd();
+  return <div className="j-own"><div className="j-empty"><Mascot mood="off" size={110} /><b>아직 올린 이벤트가 없어요</b><span>이벤트를 올리면 오실 손님이 여기에 보여요.</span><button type="button" className="j-btn org big" onClick={() => act.setOTab("make")}>이벤트 걸러 가기</button></div></div>;
 }
 
 export function GuestsScreen({ web }: { web?: boolean }) {
   const { act, t } = useJd();
+  const [qr, setQr] = useState(false);
+  const [who, setWho] = useState<Person | null>(null);
   const st = useMyStats();
-  if (!st) return <div className="j-empty"><Mascot mood="off" size={110} /><span>아직 이벤트를 올리지 않았어요.</span><button type="button" className="j-btn org" onClick={() => act.setOTab("make")}>② 이벤트 걸기</button></div>;
-  const { v, confirmed, confOthers, visited, others, s } = st;
-  const people = crowd("me", Math.min(16, others));
+  if (!st) return <NoEvent />;
+  const { v, confirmed, confOthers, visitOthers, others, over, s } = st;
+  const people = crowd("me", others), hit = v.result === "hit", perk = v.ev.perk;
+  const say = SAY[v.ev.cond][hit ? "hit" : v.result === "miss" ? "miss" : "wait"];
+  // 조건 혜택은 시간 안에 온다고 한 손님만, 추첨은 온 손님 가운데 한 분
+  const come = [
+    ...(v.visited ? [{ id: ME_ID, team: s.team, perk: v.perkOk, win: !!v.lotteryWin }] : []),
+    ...people.slice(0, visitOthers).map((p, i) => ({ ...p, perk: hit && i < confOthers, win: !!v.ev.lottery && !v.lotteryWin && i === 0 })),
+  ];
+  const all = [...(v.mine ? [{ id: ME_ID, team: s.team, st: v.visited ? 2 : v.confirmed ? 1 : 0 }] : []), ...people.map((p, i) => ({ ...p, st: i < visitOthers ? 2 : i < confOthers ? 1 : 0 }))];
+  const num = progressOf(v.ev.cond, t);
   return (
-    <div className={web ? "j-cols" : ""}>
+    <div className={`j-own${web ? " j-cols" : ""}`}>
       <div>
-        <LiveGame compact />
-        <div className="j-kpis three">
-          <div><small>응모 / 정원</small><b>{v.count}/{v.ev.cap}명</b></div>
-          <div className="hl"><small>방문 확정 = 예상 손님</small><b>{confirmed}명</b></div>
-          <div><small>QR 방문 인증</small><b>{visited}건</b></div>
-        </div>
+        <section className={`j-card j-today${hit ? " hit" : ""}`}>
+          <small>오늘 온다고 한 손님</small>
+          <strong>{confirmed}명</strong>
+          <span>신청한 손님은 {v.count}명이에요 (최대 {v.ev.cap}명)</span>
+          <div className="give" role="status">
+            <b>{t === null ? "아직 경기 전이에요" : say}</b>
+            <p>{hit ? <>온다고 한 손님이 도착하면 테이블마다 <em>{perk}</em>도 드리세요</> : v.result === "miss" ? <>오신 손님께 <em>{BASIC}</em>만 드리면 돼요</> : <>{COND[v.ev.cond].when} {perk}도 드려요{num.bar && t !== null && <small>{num.text}</small>}</>}</p>
+          </div>
+        </section>
+        {(over || come.length > 0) && (
+          <section className="j-card">
+            <h3>도착한 손님 <Demo /></h3>
+            <button type="button" className="j-btn dark big" onClick={() => setQr(true)}>{Ic.qr()} 손님께 QR 보여 주기</button>
+            <ul className="j-come">
+              {come.map((p) => {
+                const ok = s.served.includes(p.id);
+                return (
+                  <li key={p.id} className={ok ? "ok" : ""}>
+                    <div><b>{p.id}님</b><span>{BASIC}{p.perk && <><br />+ {perk}</>}{p.win && <><br />+ 뽑혔어요! 음식값 90% 할인 (최대 5만 원)</>}</span></div>
+                    <button type="button" className={`j-btn ${ok ? "ghost" : "org"}`} aria-pressed={ok} onClick={() => act.serve(p.id)}>{ok ? "✓ 끝" : "드렸어요"}</button>
+                  </li>
+                );
+              })}
+            </ul>
+            <p>{come.length ? "잘못 눌렀으면 한 번 더 누르면 돼요. " : "아직 도착한 손님이 없어요. "}소리는 나지 않으니 이 화면을 가끔 봐 주세요.</p>
+          </section>
+        )}
         <section className="j-card">
-          <h3>준비할 것</h3>
-          <ul className="j-rules">
-            <li>{s.plan.until}까지 연장 영업{s.plan.decided ? " (미리 정함)" : ""}</li>
-            <li>기본 혜택 ‘어묵 국물 한 컵’ 약 {Math.max(confirmed, 5)}컵</li>
-            <li>조건 혜택 ‘{v.ev.perk}’: {v.result === "hit" ? `조건 달성! 테이블마다 1번, 많아야 ${confirmed}개` : v.result === "miss" ? "조건 미달 · 준비 안 해도 돼요" : progressOf(v.ev.cond, t).text}</li>
-            {v.ev.lottery && <li>추첨 당첨 1건: 90% 할인</li>}
-            <li>카운터에 가게 QR(PC 손님용 코드 <b>{MY_SHOP.code}</b>)</li>
+          <h3>미리 준비할 것</h3>
+          <ul className="j-ready">
+            <li><span>어묵 국물</span><b>{confirmed ? `${confirmed}컵쯤` : "아직 없어요"}</b></li>
+            <li className={v.result === "miss" ? "no" : ""}><span>{perk}</span><b>{v.result === "miss" ? "안 해도 돼요" : !confirmed ? "아직 없어요" : hit ? `많으면 ${confirmed}개` : `${COND[v.ev.cond].when} ${confirmed}개`}</b></li>
+            <li><span>문 닫는 시간</span><b>{clock(s.plan.until)}</b></li>
           </ul>
+          <p>{!over && "온다고 하는 손님이 더 늘 수 있어요. "}테이블마다 한 번씩이라 함께 온 손님이 있으면 덜 나가요.</p>
         </section>
       </div>
       <div>
         <section className="j-card">
-          <h3>참여자 <small>공개: 아이디·응원 팀만</small> <Demo /></h3>
+          <h3>손님이 오면 이렇게 하세요</h3>
+          <ol className="j-how">
+            <li>손님이 휴대폰으로 <b>우리 가게 QR</b>(네모난 무늬)을 찍어요</li>
+            <li>이 화면에 <b>손님 이름과 드릴 것</b>이 떠요</li>
+            <li>드리고 나서 <b>‘드렸어요’</b>를 눌러요</li>
+          </ol>
+          {!over && <button type="button" className="j-btn dark big" onClick={() => setQr(true)}>{Ic.qr()} 우리 가게 QR 크게 보기</button>}
+        </section>
+        {over && <button type="button" className="j-btn org big" onClick={() => act.setOTab("result")}>다음: 결과 보기</button>}
+        <Fold title={`신청한 손님 ${v.count}명 모두 보기`}>
           <ul className="j-plist2">
-            {v.mine && <li><Face id="고척잠메기" team={s.team} /><span>고척잠메기<small>{s.team}</small></span><em className={v.visited ? "ok" : v.confirmed ? "c" : ""}>{v.visited ? "방문" : v.confirmed ? "확정" : "응모"}</em></li>}
-            {people.map((p, i) => <li key={i}><Face id={p.id} team={p.team} /><span>{p.id}<small>{p.team}</small></span><em className={i < confOthers ? "c" : ""}>{i < confOthers ? "확정" : "응모"}</em></li>)}
+            {all.map((p) => <li key={p.id}><button type="button" onClick={() => setWho(p)} aria-label={`${p.id}님 프로필 보기`}><Face id={p.id} team={p.team} /><span>{p.id}<small>{p.team}</small></span><em className={["", "c", "ok"][p.st]}>{["신청", "온다고 함", "왔어요"][p.st]}</em></button></li>)}
           </ul>
-          {others > 16 && <small className="j-muted">외 {others - 16}명</small>}
-        </section>
+        </Fold>
+        <DemoGame />
       </div>
+      <PersonDialog p={who} onClose={() => setWho(null)} />
+      <Modal open={qr} onClose={() => setQr(false)} title={`${MY_SHOP.shop} QR`}>
+        <div className="j-own j-qrbig">
+          <Qr value={`${typeof location === "undefined" ? "" : location.origin}/app/`} size={240} label="우리 가게 QR" />
+          <p>이 화면을 손님께 보여 주세요. 안 찍히면 아래 코드를 알려 주세요.</p>
+          <strong>{MY_SHOP.code}</strong>
+          <small>시연용 QR이라 찍으면 손님 화면이 열려요.</small>
+        </div>
+      </Modal>
     </div>
   );
 }
 
-/* ④ 결과 보기 */
+/* ---------- ④ 결과 보기 ---------- */
 export function ResultScreen({ web }: { web?: boolean }) {
-  const { act } = useJd();
+  const { act, t } = useJd();
   const st = useMyStats();
-  if (!st) return <div className="j-empty"><Mascot mood="off" size={110} /><span>이벤트를 올리고 경기가 끝나면 결과가 나와요.</span><button type="button" className="j-btn org" onClick={() => act.setOTab("make")}>② 이벤트 걸기</button></div>;
-  const { v, confirmed, visited, over, s } = st;
+  if (!st) return <NoEvent />;
+  const { v, confirmed, visited, over, done, s } = st;
   const perkCost = s.my.promo === "discount" ? Math.round(PROFIT0.spend * s.my.discount / 100) : s.my.perkCost;
   const perkN = v.result === "hit" ? Math.min(visited, confirmed) : 0;
   const sales = visited * PROFIT0.spend;
@@ -272,44 +381,38 @@ export function ResultScreen({ web }: { web?: boolean }) {
   const lot = v.ev.lottery && over ? Math.round(PROFIT0.spend * 0.9) : 0;
   const left = kept - benefit - lot - PROFIT0.labor;
   return (
-    <div className={web ? "j-cols" : ""}>
+    <div className={`j-own${web ? " j-cols" : ""}`}>
       <div>
-        {!over && <div className="j-note">경기가 끝나면 결과가 확정돼요. 지금은 진행 중인 값이에요.</div>}
-        <LiveGame compact />
-        <section className="j-card">
-          <h3>오늘 결과 <Demo>{TAGS.s}</Demo></h3>
-          <div className="j-kpis">
-            <div><small>응모 / 정원</small><b>{v.count}/{v.ev.cap}명</b></div>
-            <div><small>방문 확정</small><b>{confirmed}명</b></div>
-            <div className="hl"><small>QR 인증 방문</small><b>{visited}건</b></div>
-          </div>
-          <table className="j-tbl">
-            <tbody>
-              <tr><td>조건 ({COND[v.ev.cond].short})</td><td>{v.result === "hit" ? "달성" : v.result === "miss" ? "미달" : "진행 중"}</td></tr>
-              <tr><td>밤 매출 (결제 {visited}건 × 4만 원)</td><td>{won(sales)}</td></tr>
-              <tr><td>마진 30%</td><td>{won(kept)}</td></tr>
-              <tr><td>혜택 비용 (기본 {visited}건 + 조건 {perkN}건)</td><td>−{won(benefit)}</td></tr>
-              <tr><td>추첨 비용</td><td>−{won(lot)}</td></tr>
-              <tr><td>연장 인건비</td><td>−{won(PROFIT0.labor)}</td></tr>
-              <tr className="sum"><td>남는 돈 (시범, 수수료 0원)</td><td>{won(left)}</td></tr>
-              <tr><td>확산 단계라면 수수료 (인증 {visited}건 × 1,000원)</td><td>−{won(visited * PROFIT0.fee)}</td></tr>
-            </tbody>
-          </table>
-          <p className="j-muted">시범 단계는 QR 인증 건당 비용을 자치구·서울시가 내요(사장님 0원). 효과가 입증되면 확산 단계에서 인증된 방문에만 수수료를 받아요.</p>
+        <section className={`j-card j-today${done && left >= 0 ? " hit" : ""}`}>
+          {!over ? (
+            <><small>{t === null ? "아직 경기 전이에요" : "아직 경기 중이에요"}</small><h2>경기가 끝나면 여기에<br />오늘 남은 돈이 나와요</h2></>
+          ) : !done ? (
+            <><small>손님이 오고 있어요</small><strong>{visited}테이블</strong><span>다 오시면 남은 돈을 계산해 드릴게요</span></>
+          ) : (
+            <><small>오늘 {visited}테이블이 왔고</small><strong>{won(Math.abs(left))}</strong><span className="big">{left >= 0 ? "남았어요" : "손해예요"} <Demo>예시 계산</Demo></span><span>재료값, 드린 혜택, 늦게 연 인건비를 뺀 돈이에요</span><p className="fee">오늘 앱에 낸 돈은 <b>0원</b>이에요</p></>
+          )}
+          {done && <button type="button" className="j-btn org big" onClick={() => { act.setPlan({ decided: false }); act.setOTab("prep"); }}>다음 경기도 준비하기</button>}
+          {!over && <button type="button" className="j-btn org big" onClick={() => act.setOTab("guests")}>지금 오실 손님 보기</button>}
         </section>
       </div>
       <div>
-        <section className="j-card">
-          <h3>기록이 쌓여요</h3>
-          <table className="j-tbl">
-            <thead><tr><th>날짜</th><th>응모</th><th>확정</th><th>QR 방문</th></tr></thead>
-            <tbody>
-              <tr className="sum"><td>오늘</td><td>{v.count}</td><td>{confirmed}</td><td>{visited}</td></tr>
-              {PAST.map((p) => <tr key={p.day}><td>{p.day}</td><td>{p.joined}</td><td>{p.confirmed}</td><td>{p.visited}</td></tr>)}
-            </tbody>
-          </table>
-          <p className="j-muted">지난 경기의 응모·확정·방문 기록은 다음 이벤트의 예상 손님 수에 쓰여요. <Demo /></p>
-        </section>
+        {done && (
+          <Fold title="어떻게 계산했나요?">
+            <table className="j-tbl">
+              <tbody>
+                <tr><td>손님이 쓴 돈 ({visited}테이블 × 4만 원으로 어림)</td><td>{won(sales)}</td></tr>
+                <tr><td>재료비 등을 빼고 남은 돈 (30%로 어림)</td><td>{won(kept)}</td></tr>
+                <tr><td>드린 혜택 (국물 {visited}개{perkN > 0 && `, ${v.ev.perk} ${perkN}개`})</td><td>−{won(benefit)}</td></tr>
+                {lot > 0 && <tr><td>뽑힌 한 분 할인</td><td>−{won(lot)}</td></tr>}
+                <tr><td>늦게 연 인건비</td><td>−{won(PROFIT0.labor)}</td></tr>
+                <tr className="sum"><td>{left >= 0 ? "남은 돈" : "손해"}</td><td>{won(left)}</td></tr>
+              </tbody>
+            </table>
+            <p>지금은 시범 기간이라 앱 비용을 자치구와 서울시가 내는 방식으로 계획하고 있어요. 나중에 효과가 확인되면 실제로 온 테이블마다 {won(PROFIT0.fee)}씩 받을 계획이에요.</p>
+          </Fold>
+        )}
+        <Fold title="지난 경기 기록 보기"><PastTable today={over ? { joined: v.count, confirmed, visited } : undefined} /></Fold>
+        <DemoGame />
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 /** /app/ 화면 상태. 이 기기 안(localStorage)에만 저장한다. 로그인한 시연 프로필로 시작한다. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
-  ARRIVE_SEC, CONFIRM_UNTIL, COND, DEADLINE, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, drawWin, nextSceneAt, resultOf,
+  ARRIVE_SEC, COND, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, confirmUntil, drawWin, joinUntil, nextSceneAt, resultOf,
   type Cond, type Ev, type Result,
 } from "./model.ts";
 
@@ -28,6 +28,8 @@ interface S {
   plan: Plan;
   my: MyEvent;
   selected: string | null;
+  /** 사장님이 ‘드렸어요’를 누른 손님 */
+  served: string[];
 }
 
 const fresh = (): S => ({
@@ -45,6 +47,7 @@ const fresh = (): S => ({
   plan: { decided: false, open: true, until: "23:30" },
   my: { cond: "hr", promo: "service", perkLabel: "떡볶이 1인분 서비스", perkCost: 4000, discount: 10, lottery: false, cap: 30, line: "경기 끝나도 불 켜 둘게요", published: false },
   selected: "88",
+  served: [],
 });
 
 export type Stage = "open" | "full" | "closed" | "waiting" | "confirm" | "confirmed" | "late" | "arrive" | "visited" | "noshow" | "ended";
@@ -67,9 +70,9 @@ export interface EvView {
   missed: boolean;
 }
 
-function myEv(m: MyEvent): Ev {
+function myEv(m: MyEvent, until: string): Ev {
   const perk = m.promo === "discount" ? `${m.discount}% 할인` : m.perkLabel;
-  return { id: MY_SHOP.id, shop: MY_SHOP.shop, cat: MY_SHOP.cat, poster: "me", cond: m.cond, perk, basic: "어묵 국물 한 컵", menu: "떡볶이 5,000원 · 김밥 4,000원", until: "23:30", base: MY_SHOP.base, cap: clampCap(m.cap), lottery: m.lottery ? { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 } : null, code: MY_SHOP.code, at: MY_SHOP.at, walk: MY_SHOP.walk };
+  return { id: MY_SHOP.id, shop: MY_SHOP.shop, cat: MY_SHOP.cat, poster: "me", cond: m.cond, perk, basic: "어묵 국물 한 컵", menu: "떡볶이 5,000원 · 김밥 4,000원", until, base: MY_SHOP.base, cap: clampCap(m.cap), lottery: m.lottery ? { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 } : null, code: MY_SHOP.code, at: MY_SHOP.at, walk: MY_SHOP.walk };
 }
 
 function useStore() {
@@ -81,7 +84,12 @@ function useStore() {
       const raw = localStorage.getItem("jd-state");
       if (raw) {
         const p = JSON.parse(raw);
-        if (p?.v === 2) { const f = fresh(); setS({ ...f, ...p, my: { ...f.my, ...p.my } }); }
+        if (p?.v === 2) {
+          const f = fresh();
+          // 지난번 경기가 방문 인증 시간까지 다 끝났으면 새 경기로 시작한다. 다시 왔을 때 모두 마감된 화면이 나오지 않게
+          const done = typeof p.startedAt === "number" && (Date.now() - p.startedAt) / 1000 + (p.offset || 0) > GAME_LEN + ARRIVE_SEC;
+          setS({ ...f, ...p, my: { ...f.my, ...p.my }, ...(done ? { startedAt: null, offset: 0, entries: {}, served: [] } : {}) });
+        }
       }
     } catch {}
     setLoaded(true);
@@ -109,7 +117,7 @@ function useStore() {
     return Math.round(v * 10) / 10;
   }, [s.entries, tt]);
 
-  const events = useMemo(() => (s.my.published ? [...EVENTS, myEv(s.my)] : EVENTS), [s.my]);
+  const events = useMemo(() => (s.my.published ? [...EVENTS, myEv(s.my, s.plan.until)] : EVENTS), [s.my, s.plan.until]);
   const total = chancesFor(s.tickets.length, temp);
   const perTicket = chancesFor(1, temp);
   const used = Object.keys(s.entries).length;
@@ -121,23 +129,23 @@ function useStore() {
     const result = resultOf(ev.cond, tt);
     const hitAt = result === "hit" ? HIT_AT[ev.cond] : undefined;
     const confirmed = e?.confirmedAt !== undefined;
-    const inTime = confirmed && hitAt !== undefined && e.confirmedAt! <= CONFIRM_UNTIL;
+    const inTime = confirmed && hitAt !== undefined && e.confirmedAt! <= confirmUntil(ev);
     const visited = e?.visitedAt !== undefined;
-    const count = applicants(ev.base, tt, mine, ev.cap);
+    const count = applicants(ev.base, tt, mine, ev.cap, joinUntil(ev)), cend = confirmUntil(ev);
     const seats = ev.cap - count;
     const over = tt !== null && tt >= GAME_LEN;
     const lotteryWin = ev.lottery && over && mine ? drawWin(s.seed, ev.id, ev.lottery.winners, count) : null;
-    const missed = mine && hitAt !== undefined && !inTime && tt! >= CONFIRM_UNTIL;
+    const missed = mine && hitAt !== undefined && !inTime && tt! >= cend;
     let stage: Stage;
     let left: number | undefined;
-    if (!mine) stage = seats <= 0 ? "full" : tt === null || tt < DEADLINE ? "open" : "closed";
+    if (!mine) stage = seats <= 0 ? "full" : tt === null || tt < joinUntil(ev) ? "open" : "closed";
     else if (visited) stage = "visited";
     else if (!over) {
-      if (hitAt !== undefined && !confirmed) { stage = "confirm"; left = Math.ceil(CONFIRM_UNTIL - tt!); }
+      if (hitAt !== undefined && !confirmed) { stage = "confirm"; left = Math.ceil(cend - tt!); }
       else if (confirmed) stage = "confirmed";
       else stage = "waiting";
     } else if (tt! > GAME_LEN + ARRIVE_SEC) stage = confirmed ? "noshow" : "ended";
-    else if (!confirmed && hitAt !== undefined && tt! < CONFIRM_UNTIL) { stage = "confirm"; left = Math.ceil(CONFIRM_UNTIL - tt!); }
+    else if (!confirmed && hitAt !== undefined && tt! < cend) { stage = "confirm"; left = Math.ceil(cend - tt!); }
     else { stage = confirmed ? "arrive" : "late"; left = Math.ceil(GAME_LEN + ARRIVE_SEC - tt!); }
     return { ev, mine, count, seats, result, hitAt, confirmed, inTime, visited, stage, left, lotteryWin, perkOk: inTime && result === "hit", missed };
   }, [s.entries, s.seed, tt]);
@@ -147,9 +155,8 @@ function useStore() {
     join(id: string) {
       setS((o) => {
         if (o.entries[id] || Object.keys(o.entries).length >= total) return o;
-        if (tt !== null && tt >= DEADLINE) return o;
         const ev = events.find((x) => x.id === id);
-        if (!ev || applicants(ev.base, tt, false, ev.cap) >= ev.cap) return o;
+        if (!ev || (tt !== null && tt >= joinUntil(ev)) || applicants(ev.base, tt, false, ev.cap, joinUntil(ev)) >= ev.cap) return o;
         return { ...o, entries: { ...o.entries, [id]: { at: tt } } };
       });
     },
@@ -173,7 +180,7 @@ function useStore() {
       setS((o) => ({ ...o, offset: o.offset + (to - tt) }));
     },
     toEnd() { if (tt !== null && tt < GAME_LEN) setS((o) => ({ ...o, offset: o.offset + (GAME_LEN - tt) })); },
-    restartGame() { setS((o) => ({ ...o, startedAt: null, offset: 0, entries: {} })); },
+    restartGame() { setS((o) => ({ ...o, startedAt: null, offset: 0, entries: {}, served: [] })); },
     reset() { try { localStorage.removeItem("jd-state"); } catch {} setS(fresh()); },
     setOwner(owner: boolean) { patch({ owner }); },
     setTab(tab: Tab) { patch({ tab }); },
@@ -182,6 +189,12 @@ function useStore() {
     setTeam(team: string) { patch({ team }); },
     setPhone(phone: string) { patch({ phone }); },
     setPlan(p: Partial<Plan>) { setS((o) => ({ ...o, plan: { ...o.plan, ...p } })); },
+    serve(id: string) { setS((o) => ({ ...o, served: o.served.includes(id) ? o.served.filter((x) => x !== id) : [...o.served, id] })); },
+    /** 이벤트를 내린다. 경기가 시작되면 손님과 한 약속이라 내리지 못한다 */
+    takeDown() {
+      if (tt !== null && tt <= GAME_LEN + ARRIVE_SEC) return;
+      setS((o) => { const entries = { ...o.entries }; delete entries[MY_SHOP.id]; return { ...o, entries, my: { ...o.my, published: false } }; });
+    },
     setMy(p: Partial<MyEvent>) { setS((o) => ({ ...o, my: { ...o.my, ...p } })); },
   };
 

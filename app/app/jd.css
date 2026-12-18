@@ -174,8 +174,6 @@
 .j-prog.done { color: var(--ok); }
 .j-prog.missed { color: #8d8169; }
 .j-prog.done i b { background: var(--ok); }
-.j-odds { margin-top: 8px; font-size: 12.5px; line-height: 1.6; }
-.j-odds small { display: block; color: var(--ink2); font-size: 11px; }
 @keyframes j-blink { 50% { opacity: .72; } }
 .j-demo { display: inline-block; font-size: 10px; font-weight: 800; color: #8a6a1a; background: #fff3cf; border: 1px dashed #e3c26b; border-radius: 99px; padding: 1px 7px; vertical-align: middle; white-space: nowrap; }
 .j-fl { display: flex; gap: 5px; align-items: center; overflow-x: auto; scrollbar-width: none; }
@@ -426,12 +424,6 @@
 .j-log.small li { font-size: 11.5px; padding: 3px 8px; background: none; border-bottom: 1px dashed var(--line); border-radius: 0; }
 
 /* 사장님 */
-.j-hero-o { background: linear-gradient(160deg, #fff6dc, #fde7c4); border-color: #f0cf8f; }
-.j-hero-o > small { color: var(--ink2); display: block; }
-.j-hero-o > b { font-size: 15px; display: block; }
-.j-hero-o .big { font-size: 24px; font-weight: 900; margin: 6px 0 4px; }
-.j-hero-o .big em { color: var(--org); }
-.j-hero-o p { font-size: 12px; color: #5f5440; }
 .j-srcl { display: block; margin-top: 6px; color: var(--ink2); font-size: 11px; }
 .j-bars { display: flex; gap: 10px; height: 120px; align-items: flex-end; padding: 6px 4px 0; border-bottom: 1px solid var(--line); }
 .j-bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
@@ -464,21 +456,11 @@
 .j-presets button small { font-size: 11.5px; }
 .j-presets button .j-muted { margin: 0; }
 .j-presets button.on { border-color: var(--org); box-shadow: 0 0 0 1px var(--org); background: #fff1e4; }
-.j-row2 .j-field, .j-row3 .j-field { margin-top: 0; }
-.j-card .j-row2, .j-row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0; margin-top: 10px; }
-.j-row3 { grid-template-columns: 1fr 1fr 1fr; }
-.j-pm { display: flex; gap: 12px; align-items: flex-start; }
-.j-pm > div:first-child { flex: none; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2.4px #e0a02a, 0 0 14px rgba(255,200,60,.6); }
-.j-pm .j-field { margin-top: 0; }
 .j-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
 .j-kpis > div { background: #fffaf0; border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
 .j-kpis > div.hl { background: #fff1e4; border-color: #f3b98d; }
 .j-kpis small { display: block; font-size: 10.5px; color: var(--ink2); }
 .j-kpis b { display: block; font-size: 16px; font-weight: 900; margin: 2px 0; }
-.j-be { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.j-be > div { background: #fff1e4; border: 1px solid #f3b98d; border-radius: 10px; padding: 8px 10px; }
-.j-be small { display: block; font-size: 10.5px; color: #8a4d1f; }
-.j-be b { font-size: 18px; font-weight: 900; color: var(--org); }
 .j-plist2 { display: grid; gap: 6px; }
 .j-plist2 li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; }
 .j-plist2 em { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #efe5cc; color: var(--ink2); }
@@ -549,3 +531,133 @@
 
 /* 이 화면은 스스로 스크롤하므로, 공통 설정이 비워 둔 스크롤 막대 자리(짙은 띠)를 없앤다 */
 html:has(.jd) { scrollbar-gutter: auto; }
+
+/* ---------- 눌러서 펼치는 세부사항 ---------- */
+.j-fold { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.j-fold > summary { list-style: none; text-decoration: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 13px; font-size: 13.5px; font-weight: 800; border-radius: 10px; }
+.j-fold > summary::-webkit-details-marker { display: none; }
+.j-fold > summary:focus-visible { outline: 2px solid var(--org); outline-offset: 2px; }
+.j-fold > summary i { flex: none; width: 9px; height: 9px; margin: -4px 3px 0 0; border: solid var(--ink2); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+.j-fold[open] > summary i { transform: translateY(5px) rotate(-135deg); }
+.j-fold > .in { padding: 0 13px 13px; }
+.jd .j-fold .j-facts, .jd .j-fold .j-rules { margin-top: 0; }
+
+/* ---------- 참여자 프로필 ---------- */
+:where(.jd) button.j-person { padding: 5px 6px; margin: -2px -6px; border-radius: 9px; }
+button.j-person:hover, .j-plist2 button:hover { background: #f7ecd0; }
+.j-prof > .j-face { width: 52px; height: 52px; font-size: 21px; }
+.j-kpis.two { grid-template-columns: 1fr 1fr; }
+.j-hist { display: grid; }
+.j-hist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px dashed var(--line); }
+.j-hist b { display: block; font-size: 13.5px; }
+.j-hist small { color: var(--ink2); }
+.j-hist em { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #efe5cc; color: #5f5440; }
+.j-hist em.visited { background: #dcefdc; color: #24552f; }
+.j-hist em.noshow { background: #fbe3df; color: #9c2b22; }
+
+/* ---------- 사장님 화면: 큰 글씨, 큰 단추, 한 화면에 할 일 하나 ---------- */
+.j-app.owner .j-scroll { padding-bottom: 14px; }
+.jd .j-toguest { background: #fff; color: #a1430f; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 800; }
+.j-app.owner .j-oband { font-size: 15px; }
+.j-app.owner .j-tabs button { font-size: 13px; color: #5f5440; }
+.j-app.owner .j-tabs button.on { color: #b94f12; }
+.j-own { font-size: 16px; line-height: 1.5; }
+.jd .j-own small { font-size: 14px; color: #5f5440; font-weight: 500; }
+.jd .j-own h2 { font-size: 26px; font-weight: 900; line-height: 1.25; margin: 4px 0 8px; }
+.jd .j-own h3 { font-size: 19px; margin-bottom: 10px; }
+.jd .j-own h4 { font-size: 16.5px; margin: 18px 0 6px; }
+.j-own .j-card { padding: 16px; }
+.j-own .j-card > p, .j-own .in > p { margin-top: 10px; color: #4b4230; }
+.jd .j-own .j-srcl { display: block; margin-top: 10px; font-size: 13px; }
+.jd .j-own .j-btn.big { min-height: 56px; font-size: 18px; border-radius: 12px; }
+.jd .j-own .j-btn.org { background: #c9540f; }
+.j-own .j-fold > summary { min-height: 54px; font-size: 16px; }
+.j-own .j-fold .j-card { border: 0; box-shadow: none; padding: 0; margin: 0; }
+.j-own .j-muted { font-size: 14px; color: #5f5440; }
+.j-own .j-note { font-size: 15px; }
+.j-own .j-demo { font-size: 12.5px; }
+.j-own .j-field { font-size: 15px; margin-top: 14px; }
+.jd .j-own input:not([type=checkbox]):not([type=range]) { height: 50px; font-size: 17px; }
+.j-own .j-check { font-size: 16px; gap: 10px; margin-top: 18px; }
+.jd .j-own .j-check input { width: 24px; height: 24px; margin: 0; }
+.j-own .j-check small { display: block; }
+.j-own .j-tbl { font-size: 14.5px; }
+.j-own .j-tbl th { font-size: 13px; color: #5f5440; }
+.j-own .j-tbl td:not(:first-child), .j-own .j-tbl th { white-space: nowrap; }
+.j-own .j-empty { font-size: 16px; }
+.j-own .j-empty b { font-size: 19px; }
+.j-ask { text-align: center; }
+.j-ask > small.c { display: block; margin-top: 8px; }
+.j-ask.ok { background: #f1f8ee; border-color: #b9dbb3; }
+.jd .j-ask h3 { justify-content: center; margin: 20px 0 8px; }
+.j-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.j-pick.two { display: grid; grid-template-columns: 1fr 1fr; }
+.j-pick.three { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+.j-pick button { min-height: 50px; padding: 8px 12px; border: 1.5px solid #cdbd95; border-radius: 12px; background: #fffaf0; font-size: 16px; font-weight: 800; text-align: center; }
+.j-pick button small { display: block; }
+.j-pick button.on { border-color: #c9540f; background: #fff1e4; box-shadow: 0 0 0 1.5px #c9540f; color: #a1430f; }
+.j-own .j-presets { gap: 10px; }
+.j-own .j-presets button { grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 13px 12px; border-width: 1.5px; border-radius: 12px; }
+.j-own .j-presets i { font-style: normal; font-size: 30px; }
+.j-own .j-presets b { display: block; font-size: 17px; line-height: 1.35; }
+.j-own .j-presets em { font-style: normal; font-size: 14px; font-weight: 800; color: #7d4a22; white-space: nowrap; }
+.j-own .j-presets .on em { color: #a1430f; }
+.j-own h3 .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--dark); color: #fff; font-style: normal; font-size: 16px; }
+.j-step { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; text-align: center; }
+.j-step button { height: 60px; border-radius: 12px; border: 1.5px solid #cdbd95; background: #fffaf0; font-size: 30px; font-weight: 800; text-align: center; }
+.j-step output { font-size: 32px; font-weight: 900; }
+.j-sum { display: flex; gap: 14px; align-items: center; text-align: left; }
+.j-sum > div { flex: none; border-radius: 6px; box-shadow: 0 0 0 2.4px #e0a02a; }
+.j-sum b { display: block; font-size: 18px; line-height: 1.35; margin-bottom: 5px; }
+.j-sum span { display: block; font-size: 15px; }
+.j-money { display: grid; gap: 8px; margin-top: 14px !important; }
+.j-money li { background: #fff6dc; border-radius: 10px; padding: 11px 13px; }
+.j-money li:first-child { background: #e6f3e3; }
+.j-money li.bad { background: #fbe3df; }
+.j-money b { display: block; font-size: 17px; }
+.j-money span:not(.j-demo) { display: block; font-size: 15px; }
+.j-cta { position: sticky; bottom: -14px; margin: 14px -14px -14px; padding: 8px 14px 16px; background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 14px 0 var(--bg), 0 28px 0 var(--bg); text-align: center; z-index: 5; }
+.j-cta b { color: var(--ink); }
+.j-money i { font-style: normal; white-space: nowrap; }
+.j-today .fee { margin-top: 10px; font-size: 17px; }
+.jd .j-cta .j-btn.big { margin-top: 0; }
+.jd .j-cta small { display: block; margin-top: 5px; }
+.j-cols > .j-cta { grid-column: 1 / -1; bottom: -40px; margin: 0; padding-bottom: 46px; }
+.j-today { text-align: center; }
+.jd .j-today > small { display: block; font-size: 16px; font-weight: 800; }
+.j-today > strong { display: block; font-size: 52px; font-weight: 900; line-height: 1.15; }
+.j-today > span { display: block; font-size: 15px; color: #4b4230; }
+.j-today > span.big { font-size: 22px; font-weight: 900; color: var(--ink); }
+.j-today .give { margin-top: 14px; padding: 13px; border-radius: 12px; background: #f3ead4; }
+.j-today .give b { display: block; font-size: 20px; font-weight: 900; }
+.j-today .give p { font-size: 16.5px; margin-top: 2px; }
+.j-today .give em { font-style: normal; font-weight: 900; }
+.j-today .give small { display: block; }
+.j-today.hit .give { background: #2f6b3d; color: #fff; }
+.j-ready { display: grid; }
+.j-ready li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed var(--line); }
+.j-ready b { white-space: nowrap; font-size: 17px; }
+.j-ready .no { color: #7d715b; }
+.j-come { display: grid; gap: 8px; }
+.j-come li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 12px; background: #fff1e4; }
+.j-come li.ok { background: #eef5ec; }
+.j-come b { display: block; font-size: 17px; }
+.j-come span { font-size: 15.5px; }
+.jd .j-come .j-btn { flex: none; min-height: 50px; font-size: 16px; }
+.j-how { margin: 0; padding: 0; list-style: none; counter-reset: h; display: grid; gap: 10px; }
+.j-how li { counter-increment: h; display: block; position: relative; padding-left: 40px; min-height: 28px; font-size: 16.5px; }
+.j-how li::before { content: counter(h); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: var(--glow); display: grid; place-items: center; font-weight: 900; }
+.j-own .j-plist2 li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 9px; font-size: 16px; }
+.j-own .j-plist2 em { font-style: normal; font-size: 14px; }
+.j-demo-game { margin-top: 16px; padding: 12px 14px; border: 1.5px dashed #b9a983; border-radius: 12px; font-size: 14.5px; }
+.j-demo-game div { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 6px; }
+.jd .j-demo-game .j-btn { min-height: 44px; }
+.j-qrbig { text-align: center; }
+.j-qrbig .qr { display: block; margin: 8px auto 12px; max-width: 100%; border-radius: 10px; }
+.j-qrbig strong { display: block; font-size: 34px; font-weight: 900; letter-spacing: .12em; margin: 6px 0; }
+.j-webapp.owner .j-ni { font-size: 15.5px; min-height: 46px; }
+.j-webapp.owner .j-omode { font-size: 15px; min-height: 46px; }
+.j-webapp.owner .j-oside { font-size: 14px; }
+.j-own .j-btn.big + .j-come { margin-top: 12px; }
+.j-ask p small { display: inline-block; margin-top: 4px; }
+.j-app.owner .j-tabs { position: relative; box-shadow: 0 -4px 0 var(--bg); }

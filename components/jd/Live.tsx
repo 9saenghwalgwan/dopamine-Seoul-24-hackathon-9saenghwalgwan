@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { callLabel, type Call, type Frame } from "@/lib/gameScript";
 import {
-  AWAY, COND, DEADLINE, GAME_LEN, HIT_AT, HOME, PITCHER, atBat, batterOf, batterToday, chaseOf, clockAt, frameAt, inningText, playText, playsUntil, progressOf, sceneFor, scenesUntil, type Cond,
+  ARRIVE_SEC, AWAY, COND, DEADLINE, GAME_LEN, HIT_AT, HOME, PITCHER, atBat, batterOf, batterToday, chaseOf, clockAt, frameAt, inningText, playText, playsUntil, progressOf, sceneFor, scenesUntil, type Cond,
 } from "@/lib/jd/model";
 import { useJd, type EvView } from "@/lib/jd/store";
 import { LightUp, Mascot } from "./Brand";
@@ -124,14 +124,14 @@ function CondBoard() {
   );
 }
 
-/** 경기 중계 카드. compact는 사장님 화면에서 점수판만 쓴다 */
-export function LiveGame({ compact }: { compact?: boolean }) {
+/** 손님 화면의 경기 중계 카드 */
+export function LiveGame() {
   const { s, t, act } = useJd();
   const [detail, setDetail] = useState(false);
   const f = frameAt(t), over = t !== null && t >= GAME_LEN, live = t !== null && !over;
-  // 사장님 화면은 홈팀 기준 그대로, 손님 화면은 고른 응원 팀에 맞춘다
-  const say = (x: Frame) => (s.owner ? playText(x) : sceneFor(playText(x), s.team));
-  const mark = (team: string) => (!s.owner && s.team === team ? " · 응원" : "");
+  // 고른 응원 팀에 맞춰 말한다
+  const say = (x: Frame) => sceneFor(playText(x), s.team);
+  const mark = (team: string) => (s.team === team ? " · 응원" : "");
   const scenes = scenesUntil(t);
   const log = (detail ? playsUntil(t).slice(-14) : scenes.slice(-5)).slice().reverse();
   return (
@@ -149,10 +149,9 @@ export function LiveGame({ compact }: { compact?: boolean }) {
         {live && <><button type="button" className="j-btn" onClick={act.skip}>다음 장면 ⏭</button><button type="button" className="j-btn ghost" onClick={act.toEnd}>경기 끝으로</button></>}
         {over && <><button type="button" className="j-btn ghost" onClick={act.skip}>시간 1분 빨리 감기</button><button type="button" className="j-btn ghost" onClick={act.restartGame}>경기·응모 다시 하기</button></>}
       </div>
-      {t === null && !compact && <p className="j-muted">3시간 경기를 약 {Math.round(GAME_LEN / 10) * 10}초로 줄여 보여 줘요. 팀과 선수는 모두 가상이에요.</p>}
-      {t !== null && t < DEADLINE && <div className="j-note">1회말이 끝나면 응모가 마감돼요.</div>}
-      {!compact && (
-        <>
+      {t === null && <p className="j-muted">3시간 경기를 약 {Math.round(GAME_LEN / 10) * 10}초로 줄여 보여 줘요. 팀과 선수는 모두 가상이에요.</p>}
+      {t !== null && t < DEADLINE && <div className="j-note">1회말이 끝나면 응모가 마감돼요. ‘늦참 환영’ 가게는 경기가 끝난 뒤에도 받아요.</div>}
+      <>
           {live && <AtBat f={f} />}
           <CondBoard />
           {t !== null && (
@@ -162,8 +161,7 @@ export function LiveGame({ compact }: { compact?: boolean }) {
               <button type="button" className="j-link" onClick={() => setDetail((d) => !d)}>{detail ? "주요 장면만 보기" : "타석별 문자 중계 보기"}</button>
             </>
           )}
-        </>
-      )}
+      </>
     </section>
   );
 }
@@ -177,6 +175,15 @@ export function LiveBar() {
       <div className="j-lbar">
         <div className="tx"><b>{AWAY} : {HOME}</b><small>19:00 가상 경기 · 시작하면 실시간으로 중계해요</small></div>
         <button type="button" className="j-btn sm" onClick={act.start}>▶ 경기 모의 시작</button>
+      </div>
+    );
+  }
+  // 방문 인증 시간까지 끝나면 응모할 곳이 없으므로 새 경기를 권한다
+  if (t >= GAME_LEN + ARRIVE_SEC) {
+    return (
+      <div className="j-lbar">
+        <div className="tx"><b>오늘 경기와 이벤트가 끝났어요</b><small>새 경기를 열면 다시 응모할 수 있어요</small></div>
+        <button type="button" className="j-btn sm" onClick={act.restartGame}>새 경기 열기</button>
       </div>
     );
   }

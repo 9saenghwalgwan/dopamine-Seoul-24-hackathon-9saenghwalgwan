@@ -18,7 +18,7 @@ export const COND: Record<Cond, { label: string; short: string; when: string }> 
 export type Cat = "치킨/호프" | "고기/식사" | "카페";
 export const CATS: Cat[] = ["치킨/호프", "고기/식사", "카페"];
 
-export type PosterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | "me";
+export type PosterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | "me";
 export interface Ev {
   id: string;
   shop: string;
@@ -42,6 +42,8 @@ export interface Ev {
   cap: number;
   /** 조건 혜택과 따로 하는 추가 추첨. short 카드용, label 상세용 */
   lottery: { label: string; short: string; winners: number } | null;
+  /** 늦참 환영: 1회말에 마감하지 않고 경기가 끝난 뒤 방문 인증 시간까지 응모와 확정을 받는다 */
+  late?: true;
   /** PC에서 QR 대신 넣는 가게 코드 */
   code: string;
   /** 지도 원본(2304×1792) 좌표 */
@@ -58,6 +60,9 @@ export const EVENTS: Ev[] = [
   { id: "gukbap", shop: "토닥국밥", cat: "고기/식사", poster: 6, cond: "lose", perk: "수육 한 접시", basic: "공깃밥 추가", menu: "돼지국밥 9,500원 · 순대국밥 9,500원", say: "진 날은 국물이 필요하죠. 내일 이기면 됩니다.", until: "24:00", base: 16, cap: 32, lottery: null, code: "TDGB", at: [735, 950], walk: 6 },
   { id: "coffee", shop: "9회말 커피", cat: "카페", poster: 7, cond: "k5", perk: "갓 구운 쿠키 2개", basic: "음료 사이즈업", menu: "아메리카노 4,000원 · 라떼 4,500원", say: "막차 기다리는 동안 오늘 경기 이야기 나누고 가세요.", until: "23:00", base: 18, cap: 18, lottery: null, code: "9HMC", at: [1190, 520], walk: 2 },
   { id: "waffle", shop: "도루와플", cat: "카페", poster: 8, cond: "sb", perk: "아이스크림 와플", basic: "시럽·토핑 추가", menu: "플레인 와플 6,500원 · 커피 4,000원", say: "도루는 귀하니까 혜택도 크게 걸었어요.", until: "23:30", base: 14, cap: 24, lottery: null, code: "DRWF", at: [885, 515], walk: 4 },
+  { id: "udon", shop: "막차전 우동", cat: "고기/식사", poster: 9, cond: "win", perk: "유부초밥 2개", basic: "어묵 한 꼬치", menu: "가락우동 7,000원 · 김밥 4,000원", say: "경기 다 보고 천천히 오세요. 막차 전까지 국물 끓여 둘게요.", until: "24:00", base: 9, cap: 40, late: true, lottery: null, code: "MCUD", at: [885, 745], walk: 4 },
+  { id: "kkochi", shop: "불펜 닭꼬치", cat: "치킨/호프", poster: 10, cond: "k5", perk: "닭꼬치 1개", basic: "떡꼬치 1개", menu: "닭꼬치 4,000원 · 모둠 5개 18,000원", say: "불펜은 늦게 나와도 주인공이잖아요. 늦은 손님도 환영합니다.", until: "24:00", base: 11, cap: 36, late: true, lottery: null, code: "BPKC", at: [1003, 930], walk: 4 },
+  { id: "hotteok", shop: "연장 12회 호떡", cat: "카페", poster: 11, cond: "hr", perk: "씨앗호떡 1개", basic: "식혜 한 컵", menu: "꿀호떡 2,000원 · 식혜 3,000원", say: "연장 12회까지 간다는 마음으로 구워요.", until: "23:30", base: 7, cap: 30, late: true, lottery: null, code: "YJHT", at: [760, 770], walk: 5 },
 ];
 
 /**
@@ -86,10 +91,25 @@ export const sceneFor = (text: string, team: string) => (team === HOME ? text : 
 
 export const ME_ID = "고척잠메기";
 const NAMES = ["구일역막차", "돔뒤산책", "치맥러버", "9회말2아웃", "고척토박이", "야장러", "홈런볼줍기", "외야석지정", "응원단장", "개봉동주민", "막차사수", "직관요정", "더블헤더", "번트장인", "치킨은반반", "오늘도직관", "볼넷골라", "고척야행", "불펜포수", "8회의기적"];
-/** 이벤트별 다른 참여자(예시). 공개 항목은 아이디·응원 팀만. */
+const hash = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** 같은 사람은 어느 가게에서 봐도 같은 팀을 응원한다 */
+const teamOf = (id: string): string => { const h = hash(id); return h % 3 === 2 ? TEAMS[1 + (h % 4)] : TEAMS[0]; };
+/** 참여 이력 한 줄. visited 방문 인증, joined 응모만, noshow 방문 확정 뒤 오지 않음 */
+export interface Past { day: string; shop: string; cond: Cond; state: "visited" | "joined" | "noshow" }
+const DAYS = ["10월 7일(수)", "9월 26일(토)", "9월 13일(일)", "8월 29일(토)", "8월 16일(일)", "8월 5일(수)"];
+/** 다른 참여자의 프로필(예시). 아이디마다 늘 같은 이력이 나오고, 온도는 이력으로 계산한다 */
+export function profileOf(id: string): { temp: number; past: Past[] } {
+  const h = hash(id);
+  const past = DAYS.slice(0, 2 + (h % 5)).map((day, i): Past => {
+    const ev = EVENTS[(h + i * 3) % 8], k = (h >>> (i * 2 + 3)) % 9;
+    return { day, shop: ev.shop, cond: ev.cond, state: k === 0 ? "noshow" : k < 6 ? "visited" : "joined" };
+  });
+  return { past, temp: past.reduce((t, x) => t + (x.state === "visited" ? 0.5 : x.state === "noshow" ? -2 : 0), TEMP0) };
+}
+/** 이벤트별 다른 참여자(예시). 공개 항목은 아이디, 응원 팀, 단골 온도, 참여 이력 */
 export function crowd(seed: string, n: number) {
   const h = [...seed].reduce((a, c) => a * 31 + c.charCodeAt(0), 7);
-  return Array.from({ length: n }, (_, i) => ({ id: NAMES[(h + i * 7) % NAMES.length] + (i >= NAMES.length ? i : ""), team: (h + i) % 3 === 2 ? TEAMS[1 + ((h + i) % 4)] : TEAMS[0] }));
+  return Array.from({ length: n }, (_, i) => { const id = NAMES[(h + i * 7) % NAMES.length] + (i >= NAMES.length ? i : ""); return { id, team: teamOf(id) }; });
 }
 
 /* ---------- 가상 경기 ---------- */
@@ -102,6 +122,9 @@ export const CONFIRM_SEC = 60;
 export const CONFIRM_UNTIL = GAME_LEN + CONFIRM_SEC;
 /** 경기 뒤 QR 인증 시간. 실제 1시간, 시연은 3분 */
 export const ARRIVE_SEC = 180;
+/** 이 이벤트의 응모 마감과 방문 확정 마감. 늦참 환영 이벤트는 둘 다 방문 인증이 끝날 때까지 열어 둔다 */
+export const joinUntil = (e: Pick<Ev, "late">) => (e.late ? GAME_LEN + ARRIVE_SEC : DEADLINE);
+export const confirmUntil = (e: Pick<Ev, "late">) => (e.late ? GAME_LEN + ARRIVE_SEC : CONFIRM_UNTIL);
 
 const met = (c: Cond, f: Frame) => (c === "hits10" ? f.total.home.h >= 10 : c === "lose" ? f.t >= GAME_LEN && f.home < f.away : f.hit.includes(c));
 export const HIT_AT: Record<Cond, number | undefined> = Object.fromEntries(
@@ -201,9 +224,9 @@ export const oddsTip = (c: Cond) => {
   return p >= 0.7 ? "자주 이뤄져요. 원가가 작은 혜택이 어울려요." : p >= 0.45 ? "두 번에 한 번쯤이에요. 서비스 메뉴 하나가 어울려요." : p >= 0.25 ? "가끔 이뤄져요. 조금 큰 혜택을 걸어 볼 만해요." : "드물어요. 큰 혜택을 걸 수 있지만, 손님이 기대를 놓기 쉬워요.";
 };
 
-/** 응모 인원(예시): 경기 전부터 늘다가 1회말 종료나 정원에서 멈춘다. 내 자리는 먼저 잡아 둔다 */
-export const applicants = (base: number, t: number | null, mine: boolean, cap: number) => {
-  const others = base + Math.round(Math.min(1, Math.max(0, (t ?? -8) + 8) / (DEADLINE + 8)) * Math.round(base * 0.35));
+/** 응모 인원(예시): 경기 전부터 늘다가 응모 마감(until)이나 정원에서 멈춘다. 내 자리는 먼저 잡아 둔다 */
+export const applicants = (base: number, t: number | null, mine: boolean, cap: number, until = DEADLINE) => {
+  const others = base + Math.round(Math.min(1, Math.max(0, (t ?? -8) + 8) / (until + 8)) * Math.round(base * 0.35));
   return Math.min(others, cap - (mine ? 1 : 0)) + (mine ? 1 : 0);
 };
 /** 남은 자리가 이 수 이하면 서두르라고 알린다 */

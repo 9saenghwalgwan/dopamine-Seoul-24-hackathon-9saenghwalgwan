@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FRAMES } from "../gameScript.ts";
-import { LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
+import { LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
 
 const ALL = Object.keys(COND) as Cond[];
 
@@ -53,6 +53,19 @@ test("선착순 정원: 넘치지 않고 줄지 않으며, 시작 전에도 마�
   const full = (t: number | null) => EVENTS.filter((e) => applicants(e.base, t, false, e.cap) >= e.cap).length;
   assert.ok(full(null) >= 1 && full(null) < full(DEADLINE) && full(DEADLINE) < EVENTS.length);
   assert.deepEqual([0, -3, 4, 30, 999, NaN].map(clampCap), [5, 5, 5, 30, 100, 5]);
+});
+
+test("늦참 환영: 업종마다 하나 이상 있고, 경기가 끝난 뒤에도 자리가 남아 응모하고 혜택을 받을 수 있다", () => {
+  const late = EVENTS.filter((e) => e.late), end = GAME_LEN + ARRIVE_SEC;
+  for (const c of CATS) assert.ok(late.some((e) => e.cat === c), c);
+  for (const e of late) {
+    assert.equal(joinUntil(e), end);
+    assert.equal(confirmUntil(e), end);
+    for (let t = 0; t < end; t += 1) assert.ok(applicants(e.base, t, false, e.cap, joinUntil(e)) < e.cap, `${e.shop} ${t}초`);
+    // 시연 경기에서 조건이 이뤄져야 늦게 온 손님도 조건 혜택까지 체험한다
+    assert.equal(resultOf(e.cond, GAME_LEN), "hit", e.shop);
+  }
+  for (const e of EVENTS.filter((x) => !x.late)) assert.equal(joinUntil(e), DEADLINE);
 });
 
 test("조건 문구는 홈팀 기준이고, 다른 팀 팬에게는 '우리 팀'이라고 하지 않는다", () => {
