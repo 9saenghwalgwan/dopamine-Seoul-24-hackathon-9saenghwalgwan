@@ -9,7 +9,8 @@ import {
 } from "@/lib/jd/model";
 import { mapKind } from "@/lib/jd/mapEngine";
 import { useJd, type EvView, type Stage } from "@/lib/jd/store";
-import { PersonDialog, type Person } from "./Person";
+import { readTicket } from "@/lib/jd/ticketPhoto";
+import { myPast, PastStats, PersonDialog, type Person } from "./Person";
 import { Avatar, Demo, Face, Fold, Ic, Modal, Poster, Thumb } from "./parts";
 
 export const STAGE: Record<Stage, string> = {
@@ -54,17 +55,16 @@ function MissedNote({ v }: { v: EvView }) {
   return <div className="j-note bad j-pal"><Mascot mood="hug" size={56} /><span>방문 확정 시간(경기 뒤 {v.ev.late ? "1시간" : "30분"})이 지나 조건 혜택({v.ev.perk})은 받을 수 없어요.{v.stage !== "ended" && <> 경기 뒤 1시간 안에 가면 기본 혜택({v.ev.basic})은 받아요.</>}</span></div>;
 }
 
-/* ---------- 이벤트 카드 ---------- */
+/* ---------- 이벤트 카드: 포스터를 크게, 글자는 가게·조건·상태만 ---------- */
 export function EventCard({ v, onOpen, web, selected }: { v: EvView; onOpen: () => void; web?: boolean; selected?: boolean }) {
   const { s } = useJd();
   return (
     <button type="button" className={`j-ecard${web ? " web" : ""}${selected ? " sel" : ""}`} onClick={onOpen}>
-      <Thumb p={v.ev.poster} w={web ? 56 : 52} line={v.ev.id === "me" ? s.my.line : undefined} cond={v.ev.cond} />
+      <Thumb p={v.ev.poster} w={92} line={v.ev.id === "me" ? s.my.line : undefined} cond={v.ev.cond} />
       <div className="txt">
         <b>{v.ev.shop}{v.ev.id === "me" && <small className="j-mine-shop"> 내 가게</small>}</b>
-        <div className="d">⚾ {COND[v.ev.cond].when} {v.ev.perk}<br />{v.ev.until}까지 영업 · 응모 {v.count}/{v.ev.cap}명</div>
+        <div className="d">{COND[v.ev.cond].when}<em>{v.ev.perk}</em></div>
         <StageTag v={v} />
-        {v.ev.lottery && !v.visited && <div className="j-lot">🎁 추가 추첨 {v.ev.lottery.winners}명 · {v.ev.lottery.short}</div>}
         {v.mine && !v.visited && <CondProgress cond={v.ev.cond} missed={v.missed} />}
       </div>
     </button>
@@ -83,7 +83,7 @@ export function EventDetail({ v, web, onClose }: { v: EvView | null; web?: boole
     <Fold title="혜택·가격·영업 시간 보기"><dl className="j-facts">
       <dt>기본 혜택</dt><dd>{v.ev.basic} (방문 인증하면 항상)</dd>
       <dt>받는 법</dt><dd><b>주문한 테이블마다 1번.</b> 일행 중 한 명만 응모해도 돼요</dd>
-      <dt>가격</dt><dd>{v.ev.menu} <Demo>예시 가격</Demo></dd>
+      <dt>가격</dt><dd>{v.ev.full ? "실제 가게의 가격은 넣지 않았어요" : "떡볶이 5,000원 · 김밥 4,000원"}{!v.ev.full && <> <Demo>예시 가격</Demo></>}</dd>
       {v.ev.lottery && <><dt>추가 추첨</dt><dd>{v.ev.lottery.label}. 조건과 관계없이 뽑고, 방문 인증하면 결과가 보여요</dd></>}
       <dt>영업</dt><dd>{v.ev.until}까지 연장 영업 · 돔에서 도보 약 {v.ev.walk}분</dd>
       <dt>응모</dt><dd>{v.count}/{v.ev.cap}명 · 선착순, {v.ev.late ? <b>경기가 끝나고 1시간까지 응모 가능</b> : "늦어도 1회말 종료에 응모 마감"}</dd>
@@ -97,9 +97,9 @@ export function EventDetail({ v, web, onClose }: { v: EvView | null; web?: boole
           <StageTag v={v} />
           <h3>⚾ {COND[v.ev.cond].label}<br /><em>{v.ev.perk}</em>{v.ev.perkMore && <small> ({v.ev.perkMore})</small>}</h3>
           <CondProgress cond={v.ev.cond} missed={v.missed} />
-          {v.ev.say && <p className="j-say">“{v.ev.say}”</p>}
         </div>
       </div>
+      {v.ev.full && <div className="j-note ex"><b>예시로 만든 이벤트예요.</b> {v.ev.full}(경인로47길 {v.ev.no})은 실제 가게지만 <b>아직 참여하지 않았어요.</b> 혜택·영업 시간·응모 수는 모두 지어낸 값이라, 지금 가게에 가도 받을 수 없어요.</div>}
       {facts}
       <MissedNote v={v} />
       <Action v={v} web={web} left={left} onScan={() => setScan(true)} />
@@ -203,35 +203,48 @@ export function TicketForm({ onDone }: { onDone?: () => void }) {
   const { act, s, left, total, used, perTicket } = useJd();
   const [no, setNo] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState<number | null>(null);
+  const [fromPhoto, setFromPhoto] = useState(false);
   const add = (n: string, how: string) => {
     const err = act.addTicket(n);
     // 첫 표는 기본 1장을 대신하므로 "+3장"이라고 적지 않는다
     const got = s.tickets.length ? `응모권 +${perTicket}장 (남은 ${left + perTicket}장)` : `기본 1장 대신 응모권 ${perTicket}장 (남은 ${perTicket - used}장)`;
     setMsg(err ? { ok: false, text: err } : { ok: true, text: `${how} 표 1장 등록 · ${got}` });
-    if (!err) { setNo(""); onDone?.(); }
+    if (!err) { setNo(""); setFromPhoto(false); onDone?.(); }
+  };
+  /** 사진에서 읽은 번호는 칸에 넣기만 하고, 등록은 손님이 맞는지 보고 누른다 */
+  const readPhoto = async (file: File) => {
+    setMsg(null); setReading(0);
+    try {
+      const found = await readTicket(file, setReading);
+      if (found) { setNo(found); setFromPhoto(true); }
+      setMsg(found ? { ok: true, text: "사진에서 번호를 읽어 칸에 넣었어요. 표와 같은지 보고 ‘등록’을 눌러 주세요." } : { ok: false, text: "예매번호를 찾지 못했어요. 번호가 크고 또렷하게 나오게 다시 찍거나 직접 적어 주세요." });
+    } catch {
+      setMsg({ ok: false, text: "사진을 읽지 못했어요. 예매번호를 직접 적어 주세요." });
+    }
+    setReading(null);
   };
   return (
     <div className="j-reg">
       <b>{Ic.ticket(14)} 직관 티켓을 등록하면 표 1장당 응모권 {perTicket}장</b>
       <small>표가 없으면 기본 1장이에요.</small>
-      <form className="j-in" onSubmit={(e) => { e.preventDefault(); add(no, "예매번호로"); }}>
-        <input value={no} onChange={(e) => setNo(e.target.value)} placeholder="예매번호 입력 (시연용)" aria-label="예매번호" />
+      <form className="j-in" onSubmit={(e) => { e.preventDefault(); add(no, fromPhoto ? "사진에서 읽은 번호로" : "예매번호로"); }}>
+        <input value={no} onChange={(e) => { setNo(e.target.value); setFromPhoto(false); }} placeholder="예매번호 입력 (시연용)" aria-label="예매번호" />
         <button type="submit" className="j-btn dark">등록</button>
       </form>
       <div className="j-reg-alt">
         <label className="j-btn ghost sm">
-          표 사진 올리기 (AI 확인)
-          <input type="file" accept="image/*" hidden onChange={(e) => {
-            if (!e.target.files?.length) return;
-            setReading(true);
+          {reading === null ? "표 사진으로 번호 읽기 (AI)" : `읽는 중… ${Math.round(reading * 100)}%`}
+          <input type="file" accept="image/*" hidden disabled={reading !== null} onChange={(e) => {
+            const file = e.target.files?.[0];
             e.target.value = "";
-            setTimeout(() => { setReading(false); add(`PH${Date.now().toString().slice(-7)}`, "사진에서 번호를 읽고 사진은 바로 폐기했어요."); }, 1200);
+            if (file) void readPhoto(file);
           }} />
         </label>
         <button type="button" className="j-btn ghost sm" onClick={() => add(`DEMO${String(Date.now()).slice(-6)}`, "가상 티켓으로")}>가상 티켓 받기</button>
       </div>
-      {reading && <small>AI가 표 번호를 읽는 중…</small>}
+      {reading !== null && <small role="status">AI가 표 번호를 읽고 있어요. 처음에는 조금 더 걸려요.</small>}
+      <small>사진은 이 기기 안에서만 읽고 어디에도 보내거나 저장하지 않아요.</small>
       {msg && <small className={msg.ok ? "j-okmsg" : "j-err"}>{msg.text}</small>}
       <small>내 남은 응모권: {left} / {total}장 · 등록한 표 {s.tickets.length}장</small>
     </div>
@@ -309,6 +322,11 @@ export function ProfileScreen({ web, view, setView }: { web?: boolean; view: "ap
         <p className="j-muted">방문 인증 +0.5도, 방문 확정 후 오지 않으면 −2.0도. 35도 아래로 내려가면 표 1장당 응모권이 3장에서 2장으로 줄어요. <Demo>시연용 값</Demo></p>
 
         <section className="j-card">
+          <h3>내 응모 기록</h3>
+          <PastStats past={myPast(events.map(vw))} />
+        </section>
+
+        <section className="j-card">
           <h3>공개 정보</h3>
           <p className="j-muted">다른 참여자에게는 <b>아이디, 응원 팀, 단골 온도, 참여 이력</b>이 보여요. 전화번호와 티켓은 보이지 않아요.</p>
           <label className="j-field">응원 팀 (가상 팀)
@@ -323,7 +341,7 @@ export function ProfileScreen({ web, view, setView }: { web?: boolean; view: "ap
           <h3>내 티켓 ({s.tickets.length})</h3>
           {s.tickets.map((x) => <div key={x} className="j-tk">{Ic.ticket()} <span>{x}</span><small>오늘 19:00 홈경기 · 응모권 {perTicket}장</small></div>)}
           <TicketForm />
-          <p className="j-muted">예매처 연동 전 임시 방법이에요. 표 사진은 AI가 번호만 읽고 바로 폐기해요. 같은 표는 한 번만 등록돼요.</p>
+          <p className="j-muted">예매처 연동 전 임시 방법이라, 번호가 실제 예매한 표인지는 아직 확인하지 못해요. 같은 표는 한 번만 등록돼요.</p>
         </section>
       </div>
       <div>
@@ -348,7 +366,7 @@ export function ProfileScreen({ web, view, setView }: { web?: boolean; view: "ap
             {SOURCES.filter((x) => x.id.startsWith("OA")).map((x) => <li key={x.id}><b>{x.name}</b> <small>서울특별시 공공데이터(열린데이터광장) {x.id} · {x.period}</small></li>)}
             <li><b>지도</b> <small>{mapKind() === "kakao" ? "카카오맵 (© Kakao)" : "© OpenStreetMap contributors (ODbL)"}</small></li>
           </ul>
-          <p className="j-muted">가게·참여자·팀·경기는 모두 시연용 가상 정보예요. 실제 가게·선수·구단과 관계없어요.</p>
+          <p className="j-muted">이벤트·참여자·팀·경기는 모두 시연용으로 지어낸 예시예요. 가게 이름은 경인로47길의 실제 가게지만 아직 참여하지 않았고, 협의하거나 제휴하지 않았어요.</p>
           <button type="button" className="j-link" onClick={() => { if (confirm("체험 기록을 지우고 처음부터 할까요?")) act.reset(); }}>체험 기록 지우고 처음부터</button>
         </section>
       </div>

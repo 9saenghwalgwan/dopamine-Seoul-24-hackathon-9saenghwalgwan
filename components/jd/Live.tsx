@@ -1,13 +1,12 @@
 "use client";
 /** 가상 경기의 실시간 문자 중계. 장면은 모두 lib/gameScript.ts의 기록에서 나온다. */
-import { useState } from "react";
 import { callLabel, type Call, type Frame } from "@/lib/gameScript";
 import {
-  ARRIVE_SEC, AWAY, COND, DEADLINE, GAME_LEN, HIT_AT, HOME, PITCHER, atBat, batterOf, batterToday, chaseOf, clockAt, frameAt, inningText, playText, playsUntil, progressOf, sceneFor, scenesUntil, type Cond,
+  ARRIVE_SEC, AWAY, COND, DEADLINE, GAME_LEN, HIT_AT, HOME, PITCHER, atBat, batterOf, batterToday, chaseOf, clockAt, frameAt, inningText, playText, progressOf, sceneFor, scenesUntil, type Cond,
 } from "@/lib/jd/model";
 import { useJd, type EvView } from "@/lib/jd/store";
 import { LightUp, Mascot } from "./Brand";
-import { Demo } from "./parts";
+import { Demo, Fold } from "./parts";
 
 const INNINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const TONE: Record<Call, string> = { B: "ball", C: "strike", W: "strike", F: "strike", X: "hit" };
@@ -112,28 +111,27 @@ function CondBoard() {
   const { events, view } = useJd();
   const mine = events.map(view).filter((v) => v.mine);
   const conds = [...new Set(events.map((e) => e.cond))];
-  return (
+  // 응모한 것은 늘 보이고, 골목 전체 조건은 눌러서 펼친다
+  return mine.length ? (
     <div className="j-conds">
-      <h3>{mine.length ? "내가 응모한 조건" : "오늘 골목에 걸린 조건"}</h3>
-      <ul>
-        {mine.length
-          ? mine.map((v) => <CondRow key={v.ev.id} cond={v.ev.cond} title={`${v.ev.shop} · ${v.ev.perk}`} v={v} />)
-          : conds.map((c) => <CondRow key={c} cond={c} title={events.filter((e) => e.cond === c).map((e) => e.shop).join(", ")} />)}
-      </ul>
+      <h3>내가 응모한 조건</h3>
+      <ul>{mine.map((v) => <CondRow key={v.ev.id} cond={v.ev.cond} title={`${v.ev.shop} · ${v.ev.perk}`} v={v} />)}</ul>
     </div>
+  ) : (
+    <Fold title={`오늘 골목에 걸린 조건 ${conds.length}가지 보기`}>
+      <div className="j-conds"><ul>{conds.map((c) => <CondRow key={c} cond={c} title={events.filter((e) => e.cond === c).map((e) => e.shop).join(", ")} />)}</ul></div>
+    </Fold>
   );
 }
 
 /** 손님 화면의 경기 중계 카드 */
 export function LiveGame() {
   const { s, t, act } = useJd();
-  const [detail, setDetail] = useState(false);
   const f = frameAt(t), over = t !== null && t >= GAME_LEN, live = t !== null && !over;
   // 고른 응원 팀에 맞춰 말한다
   const say = (x: Frame) => sceneFor(playText(x), s.team);
   const mark = (team: string) => (s.team === team ? " · 응원" : "");
   const scenes = scenesUntil(t);
-  const log = (detail ? playsUntil(t).slice(-14) : scenes.slice(-5)).slice().reverse();
   return (
     <section className="j-game" aria-label="가상 경기 중계">
       <div className="j-gh"><b className={live ? "live" : ""}>{live ? "● 실시간 중계" : "경기 중계"}</b><Demo>가상 경기 · 시연용</Demo><span className="j-clock">{clockAt(t)}</span></div>
@@ -154,13 +152,7 @@ export function LiveGame() {
       <>
           {live && <AtBat f={f} />}
           <CondBoard />
-          {t !== null && (
-            <>
-              <LineScore f={f} over={over} />
-              <ul className={`j-log${detail ? " small" : ""}`}>{log.map((x) => <li key={x.t} className={x.big ? "big" : ""}><span>{x.inning}회{x.top ? "초" : "말"}</span>{say(x)}</li>)}</ul>
-              <button type="button" className="j-link" onClick={() => setDetail((d) => !d)}>{detail ? "주요 장면만 보기" : "타석별 문자 중계 보기"}</button>
-            </>
-          )}
+          {t !== null && <LineScore f={f} over={over} />}
       </>
     </section>
   );

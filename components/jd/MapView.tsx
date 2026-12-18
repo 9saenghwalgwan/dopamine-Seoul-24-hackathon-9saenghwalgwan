@@ -1,13 +1,16 @@
 "use client";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createMap, type Engine } from "@/lib/jd/mapEngine";
-import { COND, inningText, progressOf, pxToLatLng } from "@/lib/jd/model";
+import ALLEY from "@/lib/jd/alley.json";
+import { ALLEY_LINE, COND, inningText, progressOf, pxToLatLng } from "@/lib/jd/model";
 import { useJd, type EvView } from "@/lib/jd/store";
 import { LightUp } from "./Brand";
-import { Ic, Marker } from "./parts";
+import { Ic, Marker, Modal } from "./parts";
 
 /** 실제 지도(카카오맵, 안 되면 OpenStreetMap) 위에 가게 포스터 마커를 React로 그린다. 지도 종류는 mapEngine.ts가 고른다. */
+const SHOPS = ALLEY.spots.reduce((n, x) => n + x.shops.length, 0);
 /** 돔 본루출입구(도보 경로 시작점) */
 const GATE: [number, number] = [1325, 665];
 
@@ -18,6 +21,8 @@ export function MapView({ views, sc0, c0, labels, route, onPick, toast = true }:
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<Engine | null>(null);
   const [, setTick] = useState(0);
+  // 실제 가게 목록. 건물을 누르면 그 건물을 맨 위에 보여 준다
+  const [real, setReal] = useState<string | null>(null);
   const [hideToast, setHideToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,9 +70,23 @@ export function MapView({ views, sc0, c0, labels, route, onPick, toast = true }:
 
   return (
     <div className="j-map">
-      <div ref={box} className="j-lmap" role="application" aria-label="고척스카이돔 주변 골목 실제 지도. 끌어서 움직이고 확대할 수 있어요" />
+      <div ref={box} className="j-lmap" role="application" aria-label="고척스카이돔 앞 경인로47길 실제 지도. 끌어서 움직이고 확대할 수 있어요" />
       <div className="j-ovl">
+        {ready && size && (
+          <svg className="j-alley" width={size.x} height={size.y} aria-hidden="true">
+            <polyline points={ALLEY_LINE.map((p) => P(p)!.join(",")).join(" ")} />
+          </svg>
+        )}
+        {ready && size && (
+          <svg className="j-alley lead" width={size.x} height={size.y} aria-hidden="true">
+            {views.map((v) => { const b = ALLEY.spots.find((x) => x.no === v.ev.no); if (!b) return null; const a = P(v.ev.at)!, c = map.current!.project(b.at as [number, number]); return <line key={v.ev.id} x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} />; })}
+          </svg>
+        )}
         {path}
+        {ready && ALLEY.spots.map((x) => {
+          const p = map.current!.project(x.at as [number, number]);
+          return <button key={x.no} type="button" className="j-real" style={{ left: p[0], top: p[1] }} onClick={() => setReal(x.no)} aria-label={`실제 가게(참여 전): ${x.shops.join(", ")}`} title={x.shops.join(", ")}><i /></button>;
+        })}
         {ready && views.map((v) => {
           const p = P(v.ev.at)!;
           return (
@@ -77,13 +96,25 @@ export function MapView({ views, sc0, c0, labels, route, onPick, toast = true }:
               className={`j-mk${s.selected === v.ev.id ? " on" : ""}${v.stage === "full" || v.stage === "closed" ? " full" : ""}`}
               style={{ left: p[0], top: p[1] }}
               onClick={() => onPick(v.ev.id)}
-              aria-label={`${v.ev.shop} 이벤트: ${COND[v.ev.cond].label} ${v.ev.perk}${v.stage === "full" ? ", 정원 마감" : v.stage === "closed" ? ", 응모 마감" : v.ev.late ? ", 늦참 환영" : ""}`}
+              aria-label={`${v.ev.shop} ${v.ev.full ? "예시 이벤트(참여 전)" : "이벤트"}: ${COND[v.ev.cond].label} ${v.ev.perk}${v.stage === "full" ? ", 정원 마감" : v.stage === "closed" ? ", 응모 마감" : v.ev.late ? ", 늦참 환영" : ""}`}
             >
               <Marker p={v.ev.poster} w={labels ? 40 : 38} label={labels ? v.ev.shop : undefined} line={v.ev.id === "me" ? s.my.line : undefined} cond={v.ev.cond} />
             </button>
           );
         })}
       </div>
+      <button type="button" className="j-legend" onClick={() => setReal("")}>
+        <span><i />실제 가게 {SHOPS}곳 · <b>참여 전</b> ›</span>
+        <small>이벤트는 모두 지어낸 예시예요</small>
+      </button>
+      {real !== null && box.current && createPortal(
+        <Modal open onClose={() => setReal(null)} title={`${ALLEY.road}의 실제 가게`}>
+          <div className="j-note">모두 <b>아직 참여하지 않은</b> 가게예요. 협의하거나 제휴하지 않았어요. 지도에 걸린 이벤트와 혜택은 서비스를 보여 드리려고 지어낸 예시예요.</div>
+          <ul className="j-reals">
+            {[...ALLEY.spots].sort((a, b) => +(b.no === real) - +(a.no === real)).map((x) => <li key={x.no} className={x.no === real ? "on" : ""}><small>{ALLEY.road} {x.no}</small>{x.shops.map((n) => <span key={n}>{n}</span>)}</li>)}
+          </ul>
+          <small className="j-srcl">서울특별시 공공데이터(열린데이터광장) OA-18668 구로구 일반음식점 인허가 정보 · {ALLEY.got} 받음. 이미 문을 닫은 가게가 섞여 있을 수 있어요.</small>
+        </Modal>, box.current.closest(".j-app, .j-webapp") ?? document.body)}
       <div className="j-zoom">
         <button type="button" onClick={() => map.current?.zoom(1)} aria-label="확대">+</button>
         <button type="button" onClick={() => map.current?.zoom(-1)} aria-label="축소">−</button>

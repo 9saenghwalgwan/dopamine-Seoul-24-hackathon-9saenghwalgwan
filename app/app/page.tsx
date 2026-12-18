@@ -123,15 +123,15 @@ function AppShell({ view, setView }: { view: View; setView: (v: View) => void })
       {s.tab === "map" ? (
         <>
           <header className="j-hd">
-            <span className="j-sel">고척 · 고척스카이돔 주변 {Ic.down()}</span>
+            <span className="j-sel">고척돔 앞 · 경인로47길</span>
             <span className="j-hr"><Avatar /><button type="button" className="j-bell" onClick={() => act.setTab("mine")} aria-label={`알림 ${alerts.length}개`}>{Ic.bell()}{alerts.length > 0 && <u>{alerts.length}</u>}</button></span>
           </header>
           <div className="j-row2"><GameChip /><OwnerToggle /></div>
           <LiveBar />
-          <div className="j-mapbox"><MapView views={views} sc0={0.48} c0={[1035, 795]} onPick={pick} /></div>
+          <div className="j-mapbox"><MapView views={views} sc0={0.48} c0={[1010, 240]} onPick={pick} /></div>
           <section className="j-sheet">
             <span className="j-grab" />
-            <div className="j-sht"><span>지금 열리는 연장전 공약/이벤트 ({views.length})</span></div>
+            <div className="j-sht"><span>연장전 이벤트 예시 ({views.length})</span></div>
             <EventList views={views} onOpen={pick} />
           </section>
           <TicketBar onTicket={() => setTicket(true)} />
@@ -183,12 +183,12 @@ function WebShell({ view, setView }: { view: View; setView: (v: View) => void })
       ) : s.tab === "map" ? (
         <>
           <section className="j-lst">
-            <div className="j-lh"><h1>고척스카이돔 주변 골목 이벤트</h1><span className="j-chip sm">오늘 경기 19:00</span></div>
+            <div className="j-lh"><h1>경인로47길 이벤트 예시</h1><span className="j-chip sm">오늘 경기 19:00</span></div>
             <LiveBar />
             <EventList views={views} onOpen={pick} web />
             <TicketForm />
           </section>
-          <div className="j-wmap"><MapView views={views} sc0={0.75} c0={[1030, 830]} labels route onPick={pick} /></div>
+          <div className="j-wmap"><MapView views={views} sc0={0.75} c0={[1040, 330]} labels route onPick={pick} /></div>
         </>
       ) : (
         <main className="j-wmain"><h1 className="j-wtitle">{s.tab === "mine" ? "내 이벤트" : "프로필"}</h1>{s.tab === "mine" ? <MineScreen web onOpen={pick} /> : <ProfileScreen web view={view} setView={setView} />}</main>

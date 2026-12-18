@@ -72,7 +72,7 @@
 .j-sheet .j-fl { margin: 8px 0 4px; padding: 0 12px 8px; }
 .j-hlist { display: flex; gap: 10px; overflow-x: auto; padding: 4px 12px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .j-hlist::-webkit-scrollbar { display: none; }
-.j-hlist .j-ecard { flex: 0 0 300px; scroll-snap-align: start; }
+.j-hlist .j-ecard { flex: 0 0 258px; scroll-snap-align: start; }
 .j-bar { flex: none; height: 40px; background: linear-gradient(#fbe6ad, #fcefc9); display: flex; justify-content: space-between; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 800; border-top: 1px solid #f0d58b; z-index: 7; }
 .j-bar span { display: flex; gap: 6px; align-items: center; }
 .j-bar .bt { border: 1.2px solid #8a7a52; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 800; background: #fffaf0; }
@@ -132,14 +132,6 @@
 .j-p1 .h b { color: #c4472c; }
 .j-p1 .e1 { position: absolute; left: 4px; bottom: 2px; font-size: 44px; line-height: 1; }
 .j-p1 .e2 { position: absolute; right: 4px; bottom: 6px; font-size: 32px; line-height: 1; }
-.j-p2 { background: #1a2c55; }
-.j-p2 .h { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 14px; font-weight: 900; line-height: 1.2; color: #ffd84d; }
-.j-p2 .bu { position: absolute; left: 4px; bottom: 6px; width: 34px; height: 34px; border-radius: 50%; background: #d6342a; color: #fff; font-size: 8px; font-weight: 900; display: grid; place-items: center; line-height: 1.1; text-align: center; box-shadow: 0 0 0 2px #ffd84d; }
-.j-p2 .e1 { position: absolute; right: 2px; bottom: 4px; font-size: 54px; line-height: 1; }
-.j-p3 { background: #1f160f; }
-.j-p3 .h { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 17px; font-weight: 900; color: #ff8d2e; line-height: 1.1; }
-.j-p3 .s { position: absolute; top: 30px; left: 0; right: 0; text-align: center; font-size: 8.5px; font-weight: 700; color: #f6e6c8; }
-.j-p3 .e1 { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 58px; line-height: 1; }
 .j-pg .s { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 9px; font-weight: 800; opacity: .9; }
 .j-pg .h { position: absolute; top: 20px; left: 2px; right: 2px; text-align: center; font-size: 14px; font-weight: 900; line-height: 1.25; letter-spacing: -0.04em; }
 .j-pg .e1 { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 56px; line-height: 1; }
@@ -159,9 +151,10 @@
 /* ---------- 카드, 태그 ---------- */
 .j-ecard { display: flex; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px; width: 100%; text-align: left; box-shadow: 0 1px 3px rgba(80,60,20,.08); }
 .j-ecard.sel { background: #fff6dc; border-color: #ebc972; box-shadow: 0 0 0 1px #f2dc9b; }
-.j-ecard .txt { min-width: 0; flex: 1; }
+.j-ecard .txt { min-width: 0; flex: 1; align-self: center; }
 .j-ecard b { font-size: 14px; font-weight: 900; display: block; }
-.j-ecard .d { font-size: 11.5px; color: var(--ink2); line-height: 1.5; margin-top: 2px; }
+.j-ecard .d { font-size: 13px; color: var(--ink2); line-height: 1.4; margin-top: 4px; }
+.j-ecard .d em { display: block; font-style: normal; font-size: 15px; font-weight: 900; color: var(--hot); }
 .j-mine-shop { color: var(--org); font-weight: 800; }
 .j-tag { display: inline-block; background: var(--chip); color: var(--chipd); border-radius: 6px; padding: 3px 8px; font-size: 10.5px; font-weight: 800; margin-top: 6px; }
 .j-tag.hot { background: var(--hot); color: #fff; animation: j-blink 1.2s ease-in-out infinite; }
@@ -170,7 +163,6 @@
 .j-prog { display: block; margin-top: 6px; font-size: 11px; font-weight: 800; color: var(--chipd); }
 .j-prog i { display: block; height: 6px; margin-top: 3px; border-radius: 99px; background: #efe5cc; overflow: hidden; }
 .j-prog i b { display: block; height: 100%; border-radius: 99px; background: var(--org); transition: width .4s ease; }
-.j-lot { margin-top: 5px; font-size: 11px; font-weight: 700; line-height: 1.4; color: #a8481f; }
 .j-prog.done { color: var(--ok); }
 .j-prog.missed { color: #8d8169; }
 .j-prog.done i b { background: var(--ok); }
@@ -224,7 +216,6 @@
 .j-dinfo h3 { font-size: 15px; margin-top: 6px; }
 .j-dinfo h3 em { color: #c4472c; }
 .j-dinfo h3 small { font-size: 12px; font-weight: 600; color: var(--ink2); }
-.j-say { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: #5f5440; }
 .jd .j-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; margin-top: 8px; font-size: 12px; }
 .j-facts dt { color: var(--ink2); font-weight: 700; }
 .j-sec { margin-top: 14px; }
@@ -417,11 +408,6 @@
 .j-gbtn { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .j-gbtn .j-btn:not(.big) { flex: 1; }
 .j-gbtn .j-btn.big { margin-top: 0; }
-.jd .j-log { margin-top: 10px; display: grid; gap: 4px; }
-.j-log li { font-size: 12.5px; display: flex; gap: 8px; padding: 5px 8px; background: #fffaf0; border-radius: 7px; }
-.j-log li span { flex: none; font-weight: 800; color: var(--ink2); width: 42px; }
-.j-log li.big { background: #fff0c4; font-weight: 800; }
-.j-log.small li { font-size: 11.5px; padding: 3px 8px; background: none; border-bottom: 1px dashed var(--line); border-radius: 0; }
 
 /* 사장님 */
 .j-srcl { display: block; margin-top: 6px; color: var(--ink2); font-size: 11px; }
@@ -546,11 +532,11 @@ html:has(.jd) { scrollbar-gutter: auto; }
 :where(.jd) button.j-person { padding: 5px 6px; margin: -2px -6px; border-radius: 9px; }
 button.j-person:hover, .j-plist2 button:hover { background: #f7ecd0; }
 .j-prof > .j-face { width: 52px; height: 52px; font-size: 21px; }
-.j-kpis.two { grid-template-columns: 1fr 1fr; }
 .j-hist { display: grid; }
 .j-hist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px dashed var(--line); }
 .j-hist b { display: block; font-size: 13.5px; }
 .j-hist small { color: var(--ink2); }
+.j-hist small i { font-style: normal; font-weight: 800; color: #24552f; }
 .j-hist em { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #efe5cc; color: #5f5440; }
 .j-hist em.visited { background: #dcefdc; color: #24552f; }
 .j-hist em.noshow { background: #fbe3df; color: #9c2b22; }
@@ -661,3 +647,25 @@ button.j-person:hover, .j-plist2 button:hover { background: #f7ecd0; }
 .j-own .j-btn.big + .j-come { margin-top: 12px; }
 .j-ask p small { display: inline-block; margin-top: 4px; }
 .j-app.owner .j-tabs { position: relative; box-shadow: 0 -4px 0 var(--bg); }
+.j-own [data-step] { scroll-margin-top: 10px; }
+.j-own .j-rise { animation: j-rise .35s ease-out; }
+@keyframes j-rise { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .j-own .j-rise { animation: none; } }
+/* 시범 골목의 실제 가게(참여 전). 이벤트 포스터보다 눈에 덜 띄게 작은 점으로 보여 준다 */
+.j-alley { position: absolute; left: 0; top: 0; pointer-events: none; }
+.j-alley polyline { fill: none; stroke: #ffc93c; stroke-opacity: .42; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+.j-real { position: absolute; width: 24px; height: 24px; transform: translate(-50%, -50%); pointer-events: auto; display: grid; place-items: center; z-index: 1; }
+.j-real i, .j-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fffdf6; border: 2.5px solid #5b6b6e; }
+.j-real:hover i { background: #5b6b6e; }
+.jd .j-legend { display: block; position: absolute; left: 44px; bottom: 26px; z-index: 600; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12px; color: var(--ink); text-align: left; box-shadow: 0 1px 3px rgba(80,60,20,.1); }
+.j-legend span { display: flex; align-items: center; gap: 4px; }
+.jd-web .j-legend { bottom: 10px; }
+.j-legend small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink2); }
+.jd .j-reals { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.j-reals li { border-bottom: 1px dashed var(--line); padding: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13.5px; }
+.j-reals li small { flex: 0 0 100%; font-size: 11.5px; color: var(--ink2); }
+.j-reals li.on { background: var(--card); border: 1.5px solid var(--org); border-radius: 10px; padding: 8px 10px; font-weight: 800; }
+.j-alley.lead line { stroke: #8a6a1c; stroke-width: 1.6; }
+.j-art .ex { position: absolute; right: 3px; bottom: 3px; padding: 1.5px 5px; border-radius: 6px; background: rgba(20,24,26,.86); color: #fff; font-size: 10px; line-height: 1.3; font-weight: 800; white-space: nowrap; }
+.j-nm small { margin-left: 3px; font-size: .82em; font-weight: 700; color: var(--ink2); }
+.j-note.ex { margin: 10px 0; }

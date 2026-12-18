@@ -1,6 +1,6 @@
 "use client";
 /** 사장님 화면. 화면마다 ‘지금 할 일’ 하나를 크게 보여 주고, 근거와 계산은 눌러서 펼친다 */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { FORECAST, NIGHT_SHARE } from "@/lib/data";
 import {
@@ -130,6 +130,16 @@ export function MakeScreen({ web }: { web?: boolean }) {
   const m = s.my;
   const [inp, setInp] = useState({ spend: PROFIT0.spend, margin: PROFIT0.margin, labor: PROFIT0.labor });
   const [ask, setAsk] = useState(false);
+  // 1번부터 차례로 보여 준다. 올린 것을 고칠 때는 모두 펼친 채로 시작한다
+  const [step, setStep] = useState(1);
+  const steps = useRef<HTMLDivElement>(null), moved = useRef(false);
+  const next = (n: number) => { moved.current = true; setStep((x) => Math.max(x, n)); };
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    steps.current?.querySelector(`[data-step="${step}"]`)?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  }, [step]);
   const perk = m.promo === "discount" ? `음식값 ${m.discount}% 할인` : m.perkLabel || "서비스 메뉴";
   const perkCost = m.promo === "discount" ? Math.round(inp.spend * m.discount / 100) : m.perkCost;
   const lotteryCost = m.lottery ? Math.round(inp.spend * 0.9) : 0;
@@ -159,28 +169,29 @@ export function MakeScreen({ web }: { web?: boolean }) {
             <button type="button" className="j-btn org big" onClick={() => act.setOTab("guests")}>다음: 손님 확인</button>
             {locked
               ? <p className="j-note">경기가 시작돼서 지금은 바꿀 수 없어요. 손님과 한 약속이에요.</p>
-              : <div className="j-pick two"><button type="button" onClick={() => act.setMy({ published: false })}>고치기</button><button type="button" onClick={() => setAsk(true)}>내리기</button></div>}
+              : <div className="j-pick two"><button type="button" onClick={() => { setStep(3); act.setMy({ published: false }); }}>고치기</button><button type="button" onClick={() => setAsk(true)}>내리기</button></div>}
           </section>
         </div>
         <Modal open={ask} onClose={() => setAsk(false)} title="이벤트를 내릴까요?">
           <div className="j-own"><p>손님 지도에서 사라져요. 나중에 다시 올릴 수 있어요.</p>
-            <button type="button" className="j-btn hot big" onClick={() => { act.takeDown(); setAsk(false); }}>이벤트 내리기</button>
+            <button type="button" className="j-btn hot big" onClick={() => { act.takeDown(); setAsk(false); setStep(1); }}>이벤트 내리기</button>
             <button type="button" className="j-btn ghost big" onClick={() => setAsk(false)}>그대로 두기</button></div>
         </Modal>
       </div>
     );
   }
   return (
-    <div className={`j-own${web ? " j-cols" : ""}`}>
+    <div ref={steps} className={`j-own${web ? " j-cols" : ""}`}>
       <div>
         <section className="j-card">
           <h3><i className="n">1</i>무엇을 걸까요?</h3>
+          {step === 1 && <p>하나만 고르세요. 나중에 바꿀 수 있어요.</p>}
           <div className="j-presets">
             {PRESETS.map((p) => {
-              const on = m.cond === p.cond && m.promo === p.promo && m.lottery === p.lottery && (p.promo === "discount" ? m.discount === p.discount : m.perkLabel === p.perk);
+              const on = step > 1 && m.cond === p.cond && m.promo === p.promo && m.lottery === p.lottery && (p.promo === "discount" ? m.discount === p.discount : m.perkLabel === p.perk);
               return (
                 <button type="button" key={p.title} className={on ? "on" : ""} aria-pressed={on}
-                  onClick={() => act.setMy({ cond: p.cond, promo: p.promo, lottery: p.lottery, ...(p.perk ? { perkLabel: p.perk, perkCost: p.cost } : {}), discount: p.discount })}>
+                  onClick={() => { act.setMy({ cond: p.cond, promo: p.promo, lottery: p.lottery, ...(p.perk ? { perkLabel: p.perk, perkCost: p.cost } : {}), discount: p.discount }); next(2); }}>
                   <i aria-hidden="true">{p.icon}</i>
                   <span><small>{p.title}</small><b>{COND[p.cond].when}<br />{p.promo === "service" ? p.perk : `음식값 ${p.discount}% 할인`}</b><small>{oddsText(p.cond)} 이뤄져요{p.lottery ? " · 한 분 뽑아 90% 할인" : ""}</small></span>
                   <em>{on ? "✓ 골랐어요" : "고르기"}</em>
@@ -189,7 +200,7 @@ export function MakeScreen({ web }: { web?: boolean }) {
             })}
           </div>
         </section>
-        <section className="j-card">
+        {step > 1 && <section className="j-card j-rise" data-step="2">
           <h3><i className="n">2</i>몇 명까지 받을까요?</h3>
           <div className="j-step">
             <button type="button" aria-label="5명 줄이기" disabled={cap <= CAP_MIN} onClick={() => act.setMy({ cap: clampCap(cap - 5) })}>−</button>
@@ -197,9 +208,10 @@ export function MakeScreen({ web }: { web?: boolean }) {
             <button type="button" aria-label="5명 늘리기" disabled={cap >= CAP_MAX} onClick={() => act.setMy({ cap: clampCap(cap + 5) })}>+</button>
           </div>
           <p>이만큼 신청하면 저절로 마감돼요.</p>
-        </section>
+          {step === 2 && <button type="button" className="j-btn org big" onClick={() => next(3)}>{cap}명까지 받을게요</button>}
+        </section>}
       </div>
-      <div>
+      {step > 2 && <><div className="j-rise" data-step="3">
         <section className="j-card">
           <h3><i className="n">3</i>확인하고 올리기</h3>
           <div className="j-sum"><Poster p="me" w={104} line={m.line} cond={m.cond} /><p><b>{when}<br />{perk}</b>{m.lottery && <span>한 분 뽑아 90% 할인</span>}<span>먼저 신청한 {cap}명까지</span><span>{clock(s.plan.until)}까지 영업</span></p></div>
@@ -255,6 +267,7 @@ export function MakeScreen({ web }: { web?: boolean }) {
         <button type="button" className="j-btn org big" onClick={() => act.setMy({ published: true, cap })}>이 이벤트 올리기</button>
         <small><b>{when} {perk} · {cap}명까지</b><br />앱에 내는 돈 0원 · 손님이 없으면 인건비 {won(inp.labor)}은 나가요<br />경기 전까지 고치거나 내릴 수 있어요</small>
       </div>
+      </>}
     </div>
   );
 }

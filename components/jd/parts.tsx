@@ -43,23 +43,25 @@ export function Face({ id, team }: { id: string; team: string }) {
 
 /* ---------- 포스터 (100×128 기준) ---------- */
 /** 그림과 글만 바꿔 쓰는 포스터. 글은 model.ts의 조건·혜택과 맞춘다. */
-const GEN: Record<4 | 5 | 6 | 7 | 8 | 9 | 10 | 11, { shop: string; when: string; perk: string; art: string; bg: string; fg: string; pop: string }> = {
-  4: { shop: "삼진닭강정", when: "삼진 5개면", perk: "닭강정 한 컵", art: "🍗", bg: "#c8372b", fg: "#fff6e0", pop: "#ffd84d" },
-  5: { shop: "늦은밤 국수", when: "이기면", perk: "군만두 한 접시", art: "🍜", bg: "#23463c", fg: "#f4ecd6", pop: "#ffcf6b" },
-  6: { shop: "토닥국밥", when: "지면", perk: "수육 한 접시", art: "🍲", bg: "#4a4f63", fg: "#f1ede4", pop: "#ffc79a" },
-  7: { shop: "9회말 커피", when: "삼진 5개면", perk: "쿠키 2개", art: "🍪", bg: "#efe0c6", fg: "#4a2f1d", pop: "#a8481f" },
-  8: { shop: "도루와플", when: "도루 나오면", perk: "아이스크림 와플", art: "🧇", bg: "#f8d66d", fg: "#3d2a12", pop: "#b5321f" },
-  9: { shop: "막차전 우동", when: "이기면", perk: "유부초밥 2개", art: "🍥", bg: "#1f3a5c", fg: "#eef4fb", pop: "#ffd479" },
-  10: { shop: "불펜 닭꼬치", when: "삼진 5개면", perk: "닭꼬치 1개", art: "🍢", bg: "#5b2a1e", fg: "#ffeeda", pop: "#ffb74a" },
-  11: { shop: "연장 12회 호떡", when: "홈런 나오면", perk: "씨앗호떡 1개", art: "🥞", bg: "#e9f0d8", fg: "#2f3d1c", pop: "#b0461c" },
+const GEN: Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11, { shop: string; when: string; perk: string; art: string; bg: string; fg: string; pop: string }> = {
+  2: { shop: "포차천국", when: "안타 10개면", perk: "감자튀김 서비스", art: "🍟", bg: "#1c2a52", fg: "#fff6e0", pop: "#ffd84d" },
+  3: { shop: "백채김치찌개", when: "홈런 나오면", perk: "계란찜 1개", art: "🥘", bg: "#1d1712", fg: "#fbeedd", pop: "#ff9a3c" },
+  4: { shop: "옛날닭강정", when: "삼진 5개면", perk: "닭강정 한 컵", art: "🍗", bg: "#c8372b", fg: "#fff6e0", pop: "#ffd84d" },
+  5: { shop: "도담국수", when: "이기면", perk: "군만두 한 접시", art: "🍜", bg: "#23463c", fg: "#f4ecd6", pop: "#ffcf6b" },
+  6: { shop: "경성한우국밥", when: "지면", perk: "수육 한 접시", art: "🍲", bg: "#4a4f63", fg: "#f1ede4", pop: "#ffc79a" },
+  7: { shop: "테라커피", when: "삼진 5개면", perk: "쿠키 2개", art: "🍪", bg: "#efe0c6", fg: "#4a2f1d", pop: "#a8481f" },
+  8: { shop: "와플대학", when: "도루 나오면", perk: "아이스크림 와플", art: "🧇", bg: "#f8d66d", fg: "#3d2a12", pop: "#b5321f" },
+  9: { shop: "역전우동0410", when: "이기면", perk: "유부초밥 2개", art: "🍥", bg: "#1f3a5c", fg: "#eef4fb", pop: "#ffd479" },
+  10: { shop: "썬더치킨", when: "삼진 5개면", perk: "닭꼬치 1개", art: "🍢", bg: "#5b2a1e", fg: "#ffeeda", pop: "#ffb74a" },
+  11: { shop: "더대단한커피", when: "홈런 나오면", perk: "팬케이크 1개", art: "🥞", bg: "#e9f0d8", fg: "#2f3d1c", pop: "#b0461c" },
 };
+/** 실제 가게 이름을 쓴 포스터에는 늘 붙인다 */
+const EX = <div className="ex">예시 · 참여 전</div>;
 export function PosterArt({ p, line, cond }: { p: PosterId; line?: string; cond?: Cond }) {
-  if (p === 1) return <div className="j-art j-p1"><div className="s">고척 88치킨</div><div className="h">홈런 나오면<br /><b>음료 서비스!</b></div><div className="e1">🍗</div><div className="e2">🥤</div></div>;
-  if (p === 2) return <div className="j-art j-p2"><div className="h">안타 10개 이상<br />감자튀김 서비스</div><div className="bu">만루<br />홈런</div><div className="e1">🍟</div></div>;
-  if (p === 3) return <div className="j-art j-p3"><div className="h">대박곱창</div><div className="s">홈런 치면 사이드 서비스</div><div className="e1">🥘</div></div>;
+  if (p === 1) return <div className="j-art j-p1"><div className="s">삼삼치킨</div><div className="h">홈런 나오면<br /><b>음료 서비스!</b></div><div className="e1">🍗</div><div className="e2">🥤</div>{EX}</div>;
   if (p !== "me") {
     const g = GEN[p];
-    return <div className="j-art j-pg" style={{ background: g.bg, color: g.fg }}><div className="s">{g.shop}</div><div className="h">{g.when}<br /><b style={{ color: g.pop }}>{g.perk}</b></div><div className="e1">{g.art}</div></div>;
+    return <div className="j-art j-pg" style={{ background: g.bg, color: g.fg }}><div className="s">{g.shop}</div><div className="h">{g.when}<br /><b style={{ color: g.pop }}>{g.perk}</b></div><div className="e1">{g.art}</div>{EX}</div>;
   }
   return (
     <div className="j-art j-pme">
@@ -95,7 +97,7 @@ export function Marker({ p, w = 38, label, dim, line, cond }: { p: PosterId; w?:
     <>
       <div className={`j-fr${dim ? " dim" : ""}`} style={{ width: w + 5, height: h + 5 }}><div style={{ width: "100%", height: "100%" }}><Poster p={p} w={w} line={line} cond={cond} /></div></div>
       <div className="j-pt" />
-      {label && <span className="j-nm">{label}</span>}
+      {label && <span className="j-nm">{label}{p !== "me" && <small>예시</small>}</span>}
     </>
   );
 }

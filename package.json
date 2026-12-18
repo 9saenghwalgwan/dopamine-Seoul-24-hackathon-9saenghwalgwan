@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/ocr-files.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/ocr-files.mjs",
     "build": "next build",
     "test": "node --test --experimental-strip-types 'lib/**/*.test.ts'",
     "typecheck": "tsc --noEmit"
@@ -15,10 +17,12 @@
     "pg": "^8.23.1",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",

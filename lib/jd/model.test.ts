@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FRAMES } from "../gameScript.ts";
-import { LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
+import { ALLEY_LINE, pxToLatLng, LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, chancesFor, oddsText, playsUntil, crowd, profileOf, statsOf, TEMP0, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
 
 const ALL = Object.keys(COND) as Cond[];
 
@@ -79,9 +80,8 @@ test("조건 문구는 홈팀 기준이고, 다른 팀 팬에게는 '우리 팀'
   assert.equal(sceneFor("우리 팀이 이겼습니다!", AWAY), "홈팀이 이겼습니다!");
 });
 
-test("예시 이벤트마다 가격이 있고, 추가 추첨은 당첨 인원과 상한을 카드에도 적는다", () => {
+test("추가 추첨은 당첨 인원과 상한을 카드에도 적는다", () => {
   for (const e of EVENTS) {
-    assert.match(e.menu, /\d원/, e.shop);
     if (e.lottery) { assert.match(e.lottery.short, /최대 5만 원/); assert.ok(e.lottery.label.includes(`${e.lottery.winners}명`)); }
   }
 });
@@ -122,4 +122,30 @@ test("중계: 조건 안내는 경기 중에 아직 안 이뤄졌을 때만 나�
 
 test("중계: 어떤 타석도 화면 갱신(0.25초)보다 빨리 지나가지 않는다", () => {
   FRAMES.slice(1).forEach((f, i) => assert.ok(f.t - FRAMES[i].t >= 0.4, `${FRAMES[i].t}초`));
+});
+
+test("프로필: 통계와 온도가 참여 이력과 맞고, 같은 날 같은 조건의 결과는 누구에게나 같다", () => {
+  const seen = new Map<string, boolean>();
+  for (const { id } of crowd("88", 20)) {
+    const { past, temp } = profileOf(id), n = statsOf(past);
+    assert.ok(n.perks <= n.hit && n.perks <= n.visits && n.hit <= n.joined && n.visits <= n.joined, id);
+    assert.equal(temp, TEMP0 + n.visits * 0.5 - past.filter((x) => x.state === "noshow").length * 2, id);
+    for (const x of past) {
+      const k = `${x.day} ${x.cond}`;
+      assert.equal(seen.get(k) ?? x.hit, x.hit, k);
+      seen.set(k, x.hit);
+    }
+  }
+  for (const k of seen.keys()) if (k.endsWith(" win")) assert.notEqual(seen.get(k), seen.get(k.replace(" win", " lose")), k);
+});
+
+test("시범 골목: 예시 이벤트의 가게는 공공데이터에 있는 실제 가게이고, 모두 골목 근처에 있다", () => {
+  const alley = JSON.parse(readFileSync(new URL("./alley.json", import.meta.url), "utf8")) as { spots: { no: string; at: [number, number]; shops: string[] }[] };
+  const names = alley.spots.flatMap((x) => x.shops);
+  assert.ok(names.length >= 50);
+  for (const e of EVENTS) { assert.ok(alley.spots.find((x) => x.no === e.no)?.shops.includes(e.full!), e.shop); assert.ok(e.full!.startsWith(e.shop), e.shop); }
+  assert.ok(!names.includes(MY_SHOP.shop));
+  const far = ([la, lo]: number[], [lb, lp]: number[]) => Math.hypot((la - lb) * 111000, (lo - lp) * 88200);
+  const line = ALLEY_LINE.flatMap((p, i) => { const q = ALLEY_LINE[i + 1] ?? p; return [0, 0.25, 0.5, 0.75].map((k) => pxToLatLng([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k])); });
+  for (const x of [...alley.spots.map((s) => s.at), ...[...EVENTS, MY_SHOP].map((e) => pxToLatLng(e.at))]) assert.ok(Math.min(...line.map((p) => far(p, x))) < 60, String(x));
 });

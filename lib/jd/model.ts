@@ -1,6 +1,6 @@
 /**
  * 골목점등 앱 화면(/app/)의 규칙과 시연용 데이터.
- * 가게·팀·참여자는 모두 가상(시연용)이다. 실제 가게·선수·구단과 관계없다.
+ * 이벤트·팀·참여자는 모두 시연용으로 지어낸 것이다. 가게 이름만 실제이고(참여 전), 가게·선수·구단과 협의하거나 제휴하지 않았다.
  */
 import { FRAMES, type Frame } from "../gameScript.ts";
 
@@ -22,6 +22,9 @@ export type PosterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | "me";
 export interface Ev {
   id: string;
   shop: string;
+  /** 실제 가게의 등록된 이름과 건물 번호(경인로47길). 참여 전이며 예시로만 쓴다 */
+  full?: string;
+  no?: string;
   cat: Cat;
   poster: PosterId;
   cond: Cond;
@@ -31,10 +34,6 @@ export interface Ev {
   perkMore?: string;
   /** 방문 인증하면 항상 주는 기본 혜택 */
   basic: string;
-  /** 대표 메뉴와 가격(시연용 예시) */
-  menu: string;
-  /** 사장님 한마디 */
-  say?: string;
   until: string;
   /** 시연 시작 때 이미 응모한 인원(예시) */
   base: number;
@@ -51,23 +50,27 @@ export interface Ev {
   walk: number;
 }
 
+/**
+ * 시연용 예시 이벤트. 가게 이름은 시범 골목(경인로47길)의 실제 가게(alley.json)지만 모두 참여 전이고, 협의하거나 제휴하지 않았다.
+ * 혜택·영업 시간·응모 수는 지어낸 값이라 화면마다 예시라고 밝힌다. 실제 가게의 말이나 가격으로 읽힐 문구(사장님 한마디, 메뉴 가격)는 넣지 않는다.
+ */
 export const EVENTS: Ev[] = [
-  { id: "88", shop: "고척 88치킨", cat: "치킨/호프", poster: 1, cond: "hr", perk: "음료 서비스", perkMore: "콜라 큰 병 1개", basic: "치킨무 추가", menu: "후라이드 18,000원 · 반반 19,000원", say: "홈런 나오면 가게에서도 같이 소리 질러요.", until: "23:30", base: 34, cap: 44, lottery: { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 }, code: "88CK", at: [990, 625], walk: 3 },
-  { id: "manru", shop: "만루홈런 포차", cat: "치킨/호프", poster: 2, cond: "hits10", perk: "감자튀김 서비스", basic: "마른안주 한 접시", menu: "어묵탕 15,000원 · 골뱅이무침 18,000원", say: "안타가 나올 때마다 칠판에 하나씩 적어 둘게요.", until: "24:00", base: 19, cap: 36, lottery: null, code: "MRPC", at: [1290, 575], walk: 2 },
-  { id: "daebak", shop: "대박곱창", cat: "고기/식사", poster: 3, cond: "hr", perk: "사이드 서비스", perkMore: "계란찜 1개", basic: "볶음밥 반 공기", menu: "곱창 1인분 17,000원 · 볶음밥 3,000원", say: "혼자 오셔도 1인분부터 구워 드려요.", until: "23:00", base: 27, cap: 40, lottery: { label: "응모자 중 3명, 방문하면 음식 50% 할인 (최대 5만 원)", short: "음식 50% 할인 (최대 5만 원)", winners: 3 }, code: "DBGC", at: [780, 1180], walk: 7 },
-  { id: "kang", shop: "삼진닭강정", cat: "치킨/호프", poster: 4, cond: "k5", perk: "닭강정 한 컵", basic: "떡사리 추가", menu: "닭강정 중 12,000원 · 떡볶이 5,000원", say: "삼진 하나에 K 하나, 유리창에 다섯 장 붙으면 튀기기 시작합니다.", until: "24:00", base: 31, cap: 50, lottery: null, code: "SJKK", at: [1085, 545], walk: 3 },
-  { id: "guksu", shop: "늦은밤 국수", cat: "고기/식사", poster: 5, cond: "win", perk: "군만두 한 접시", basic: "국수 곱빼기", menu: "잔치국수 7,000원 · 비빔국수 8,000원", say: "오늘은 누구 덕분에 이겼어요? 국수 나올 동안 들려주세요.", until: "23:30", base: 22, cap: 28, lottery: null, code: "NGKS", at: [780, 630], walk: 4 },
-  { id: "gukbap", shop: "토닥국밥", cat: "고기/식사", poster: 6, cond: "lose", perk: "수육 한 접시", basic: "공깃밥 추가", menu: "돼지국밥 9,500원 · 순대국밥 9,500원", say: "진 날은 국물이 필요하죠. 내일 이기면 됩니다.", until: "24:00", base: 16, cap: 32, lottery: null, code: "TDGB", at: [735, 950], walk: 6 },
-  { id: "coffee", shop: "9회말 커피", cat: "카페", poster: 7, cond: "k5", perk: "갓 구운 쿠키 2개", basic: "음료 사이즈업", menu: "아메리카노 4,000원 · 라떼 4,500원", say: "막차 기다리는 동안 오늘 경기 이야기 나누고 가세요.", until: "23:00", base: 18, cap: 18, lottery: null, code: "9HMC", at: [1190, 520], walk: 2 },
-  { id: "waffle", shop: "도루와플", cat: "카페", poster: 8, cond: "sb", perk: "아이스크림 와플", basic: "시럽·토핑 추가", menu: "플레인 와플 6,500원 · 커피 4,000원", say: "도루는 귀하니까 혜택도 크게 걸었어요.", until: "23:30", base: 14, cap: 24, lottery: null, code: "DRWF", at: [885, 515], walk: 4 },
-  { id: "udon", shop: "막차전 우동", cat: "고기/식사", poster: 9, cond: "win", perk: "유부초밥 2개", basic: "어묵 한 꼬치", menu: "가락우동 7,000원 · 김밥 4,000원", say: "경기 다 보고 천천히 오세요. 막차 전까지 국물 끓여 둘게요.", until: "24:00", base: 9, cap: 40, late: true, lottery: null, code: "MCUD", at: [885, 745], walk: 4 },
-  { id: "kkochi", shop: "불펜 닭꼬치", cat: "치킨/호프", poster: 10, cond: "k5", perk: "닭꼬치 1개", basic: "떡꼬치 1개", menu: "닭꼬치 4,000원 · 모둠 5개 18,000원", say: "불펜은 늦게 나와도 주인공이잖아요. 늦은 손님도 환영합니다.", until: "24:00", base: 11, cap: 36, late: true, lottery: null, code: "BPKC", at: [1003, 930], walk: 4 },
-  { id: "hotteok", shop: "연장 12회 호떡", cat: "카페", poster: 11, cond: "hr", perk: "씨앗호떡 1개", basic: "식혜 한 컵", menu: "꿀호떡 2,000원 · 식혜 3,000원", say: "연장 12회까지 간다는 마음으로 구워요.", until: "23:30", base: 7, cap: 30, late: true, lottery: null, code: "YJHT", at: [760, 770], walk: 5 },
+  { id: "88", shop: "삼삼치킨", full: "삼삼치킨", no: "42", cat: "치킨/호프", poster: 1, cond: "hr", perk: "음료 서비스", perkMore: "콜라 큰 병 1개", basic: "치킨무 추가", until: "23:30", base: 34, cap: 44, lottery: { label: "응모자 중 1명, 방문하면 음식 90% 할인 (최대 5만 원)", short: "음식 90% 할인 (최대 5만 원)", winners: 1 }, code: "33CK", at: [1024, 222], walk: 6 },
+  { id: "manru", shop: "포차천국", full: "포차천국 고척점", no: "13", cat: "치킨/호프", poster: 2, cond: "hits10", perk: "감자튀김 서비스", basic: "마른안주 한 접시", until: "24:00", base: 19, cap: 36, lottery: null, code: "PCCG", at: [1166, 524], walk: 3 },
+  { id: "daebak", shop: "백채김치찌개", full: "백채김치찌개 동양미래대학점", no: "67", cat: "고기/식사", poster: 3, cond: "hr", perk: "계란찜 1개", basic: "공깃밥 추가", until: "23:00", base: 27, cap: 40, lottery: { label: "응모자 중 3명, 방문하면 음식 50% 할인 (최대 5만 원)", short: "음식 50% 할인 (최대 5만 원)", winners: 3 }, code: "BCKC", at: [785, 135], walk: 9 },
+  { id: "kang", shop: "옛날닭강정", full: "옛날닭강정", no: "18", cat: "치킨/호프", poster: 4, cond: "k5", perk: "닭강정 한 컵", basic: "떡사리 추가", until: "24:00", base: 31, cap: 50, lottery: null, code: "YNDG", at: [1192, 402], walk: 4 },
+  { id: "guksu", shop: "도담국수", full: "도담국수", no: "68", cat: "고기/식사", poster: 5, cond: "win", perk: "군만두 한 접시", basic: "국수 곱빼기", until: "23:30", base: 22, cap: 28, lottery: null, code: "DDKS", at: [842, 45], walk: 8 },
+  { id: "gukbap", shop: "경성한우국밥", full: "경성한우국밥 고척점", no: "44", cat: "고기/식사", poster: 6, cond: "lose", perk: "수육 한 접시", basic: "공깃밥 추가", until: "24:00", base: 16, cap: 32, lottery: null, code: "GSGB", at: [906, 265], walk: 6 },
+  { id: "coffee", shop: "테라커피", full: "테라커피 동양미래대점", no: "31", cat: "카페", poster: 7, cond: "k5", perk: "갓 구운 쿠키 2개", basic: "음료 사이즈업", until: "23:00", base: 18, cap: 18, lottery: null, code: "TRCF", at: [988, 341], walk: 5 },
+  { id: "waffle", shop: "와플대학", full: "와플대학 동양미래대캠퍼스점", no: "25", cat: "카페", poster: 8, cond: "sb", perk: "아이스크림 와플", basic: "시럽·토핑 추가", until: "23:30", base: 14, cap: 24, lottery: null, code: "WFDH", at: [1110, 314], walk: 4 },
+  { id: "udon", shop: "역전우동0410", full: "역전우동0410 동양미래대점", no: "27", cat: "고기/식사", poster: 9, cond: "win", perk: "유부초밥 2개", basic: "어묵 한 꼬치", until: "24:00", base: 9, cap: 40, late: true, lottery: null, code: "YJUD", at: [1067, 432], walk: 5 },
+  { id: "kkochi", shop: "썬더치킨", full: "썬더치킨", no: "73", cat: "치킨/호프", poster: 10, cond: "k5", perk: "닭꼬치 1개", basic: "치킨무 추가", until: "24:00", base: 11, cap: 36, late: true, lottery: null, code: "SDCK", at: [680, 20], walk: 9 },
+  { id: "hotteok", shop: "더대단한커피", full: "더대단한커피&대단한탕후루 동양미래대학점", no: "6", cat: "카페", poster: 11, cond: "hr", perk: "미니 팬케이크 1개", basic: "음료 사이즈업", until: "23:30", base: 7, cap: 30, late: true, lottery: null, code: "DDCF", at: [1284, 484], walk: 2 },
 ];
 
 /**
  * 가게 자리는 설계 때 쓴 지도 이미지(OSM 줌 18 타일 9×7장, 2304×1792) 좌표로 적었다.
- * 가게는 모두 가상이고, 학교·병원·차도를 피해 돔 북쪽과 서쪽 상가 골목에 놓았다. 도보 시간은 돔 본루출입구부터 길을 따라 걷는 거리로 어림했다(분속 67m).
+ * 포스터는 겹치지 않게 골목 양옆으로 벌려 놓고, 실제 건물 자리까지 선으로 잇는다. 도보 시간은 돔 본루출입구부터 길을 따라 걷는 거리로 어림했다(분속 67m).
  * 그 이미지의 왼쪽 위는 줌 18 타일 (223449, 101575)이므로 바로 위도·경도로 바꿀 수 있다. 돔 (1216, 912) = 37.49822, 126.86703
  */
 export function pxToLatLng([fx, fy]: [number, number]): [number, number] {
@@ -78,8 +81,11 @@ export function pxToLatLng([fx, fy]: [number, number]): [number, number] {
   return [lat, lon];
 }
 
+/** 시범 골목의 가운데 선. 실제 가게들의 위치를 따라 그렸다 */
+export const ALLEY_LINE: [number, number][] = [[1290, 530], [1205, 455], [1130, 385], [1075, 320], [1000, 240], [930, 185], [850, 85], [760, 30], [690, -60], [615, -200], [570, -340], [590, -430], [510, -570]];
+
 /** 사장님 모드의 가게. 가상의 식당 사장님 '연장순'. */
-export const MY_SHOP = { id: "me", shop: "연장순 분식", cat: "고기/식사" as Cat, usual: "21:00", code: "YJSN", at: [735, 800] as [number, number], walk: 5, base: 12 };
+export const MY_SHOP = { id: "me", shop: "연장순 분식", cat: "고기/식사" as Cat, usual: "21:00", code: "YJSN", at: [1024, 222] as [number, number], walk: 6, base: 12 };
 
 /** 가상 팀 이름. 실제 구단 이름을 쓰지 않는다. */
 export const TEAMS = ["고척 라이트닝", "한강 웨이브", "남산 러너스", "관악 스타즈", "성수 로켓츠"] as const;
@@ -94,15 +100,22 @@ const NAMES = ["구일역막차", "돔뒤산책", "치맥러버", "9회말2아�
 const hash = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** 같은 사람은 어느 가게에서 봐도 같은 팀을 응원한다 */
 const teamOf = (id: string): string => { const h = hash(id); return h % 3 === 2 ? TEAMS[1 + (h % 4)] : TEAMS[0]; };
-/** 참여 이력 한 줄. visited 방문 인증, joined 응모만, noshow 방문 확정 뒤 오지 않음 */
-export interface Past { day: string; shop: string; cond: Cond; state: "visited" | "joined" | "noshow" }
-const DAYS = ["10월 7일(수)", "9월 26일(토)", "9월 13일(일)", "8월 29일(토)", "8월 16일(일)", "8월 5일(수)"];
+/** 참여 이력 한 줄. visited 방문 인증, joined 응모만, noshow 방문 확정 뒤 오지 않음. hit 조건이 이뤄짐, perk 조건 혜택까지 받음 */
+export interface Past { day: string; shop: string; cond: Cond; state: "visited" | "joined" | "noshow"; hit: boolean; perk: boolean }
+/** 지난 경기(예시)와 그날 이뤄진 조건. 같은 날 같은 조건이면 누구 프로필에서 봐도 결과가 같다 */
+const DAYS: [string, Cond[]][] = [
+  ["10월 7일(수)", ["win", "hr", "k5", "sb"]], ["9월 26일(토)", ["lose", "k5"]], ["9월 13일(일)", ["win", "hits10", "hr", "k5"]],
+  ["8월 29일(토)", ["lose", "hr", "k5"]], ["8월 16일(일)", ["win", "k5"]], ["8월 5일(수)", ["win", "hits10", "sb", "k5"]],
+];
+/** 참여 이력 통계 */
+export const statsOf = (past: Past[]) => ({ joined: past.length, hit: past.filter((x) => x.hit).length, visits: past.filter((x) => x.state === "visited").length, perks: past.filter((x) => x.perk).length });
 /** 다른 참여자의 프로필(예시). 아이디마다 늘 같은 이력이 나오고, 온도는 이력으로 계산한다 */
 export function profileOf(id: string): { temp: number; past: Past[] } {
   const h = hash(id);
-  const past = DAYS.slice(0, 2 + (h % 5)).map((day, i): Past => {
+  const past = DAYS.slice(0, 2 + (h % 5)).map(([day, hits], i): Past => {
     const ev = EVENTS[(h + i * 3) % 8], k = (h >>> (i * 2 + 3)) % 9;
-    return { day, shop: ev.shop, cond: ev.cond, state: k === 0 ? "noshow" : k < 6 ? "visited" : "joined" };
+    const state = k === 0 ? "noshow" : k < 6 ? "visited" : "joined", hit = hits.includes(ev.cond);
+    return { day, shop: ev.shop, cond: ev.cond, state, hit, perk: hit && state === "visited" };
   });
   return { past, temp: past.reduce((t, x) => t + (x.state === "visited" ? 0.5 : x.state === "noshow" ? -2 : 0), TEMP0) };
 }
