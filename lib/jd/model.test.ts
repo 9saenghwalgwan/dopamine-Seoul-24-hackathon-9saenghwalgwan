@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FRAMES } from "../gameScript.ts";
-import { BIZ0, fixedOf, giftOf, guessFrom, isAlcohol, maxPerk, moreAt, needTables, NO_GIFT, nightLeft, untilsFor, USUALS, verdictOf, ALLEY_LINE, pxToLatLng, LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, OWNER_CONDS, PLAYER, PITCHER, SERIES_K, chancesFor, oddsText, playsUntil, crowd, profileOf, statsOf, TEMP0, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
+import { BIZ0, fixedOf, giftOf, expectTables, isAlcohol, maxPerk, moreAt, needTables, NO_GIFT, nightLeft, untilsFor, USUALS, verdictOf, ALLEY_LINE, pxToLatLng, LINEUP, atBat, batterOf, batterToday, chaseOf, frameAt, playText, applicants, ARRIVE_SEC, confirmUntil, joinUntil, CATS, clampCap, COND, CONFIRM_UNTIL, DEADLINE, EVENTS, GAME_LEN, MY_SHOP, HIT_AT, AWAY, HOME, ODDS, OWNER_CONDS, PLAYER, PITCHER, SERIES_K, chancesFor, oddsText, playsUntil, crowd, profileOf, statsOf, TEMP0, sceneFor, scenesUntil, progressOf, resultOf, type Cond } from "./model.ts";
 
 const ALL = Object.keys(COND) as Cond[];
 
@@ -219,8 +219,12 @@ test("사장님 계산: 드릴 수 있는 혜택 한도 안에서는 남고, 한
 
 test("열지 말지: 판단과 예상 테이블 수, 동네 인구, 술 거르기", () => {
   assert.deepEqual([verdictOf(null, 9), verdictOf(3, 2), verdictOf(3, 3), verdictOf(3, 5)], ["rest", "rest", "close", "go"]);
-  assert.equal(guessFrom([]), 9);
-  assert.equal(guessFrom([{ visited: 5 }, { visited: 8 }]), 7);
+  assert.deepEqual(["22:00", "22:30", "23:00", "23:30", "24:00"].map((x) => expectTables([], "21:00", x)), [6, 7, 9, 9, 10]);
+  assert.ok(expectTables([], "20:30", "23:00") > expectTables([], "21:00", "23:00"));
+  // 우리 가게 기록이 있으면 같은 조건에서 그 평균이 나온다
+  assert.equal(expectTables([{ visited: 5, usual: "20:30", until: "23:00" }, { visited: 8, usual: "20:30", until: "23:00" }], "20:30", "23:00"), 7);
+  assert.equal(expectTables([{ visited: 0 }], "21:00", "23:30"), 1);
+  for (const u of USUALS) { const n = untilsFor(u).map((x) => expectTables([], u, x)); assert.ok(n.every((x, i) => x >= 1 && (i === 0 || x >= n[i - 1])), u); }
   assert.deepEqual(["22:00", "22:30", "23:30", "24:00"].map(moreAt), [12600, 6300, 2100, 2100]);
   assert.ok(nightLeft(BIZ0, "22:00", NO_GIFT, 9, false) > nightLeft(BIZ0, "24:00", NO_GIFT, 9, false));
   assert.ok(isAlcohol("생맥주 한 잔") && !BIZ0.menu.some((x) => isAlcohol(x.name)));

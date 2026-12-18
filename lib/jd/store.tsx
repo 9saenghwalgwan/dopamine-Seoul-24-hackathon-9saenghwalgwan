@@ -2,7 +2,7 @@
 /** /app/ 화면 상태. 이 기기 안(localStorage)에만 저장한다. 로그인한 시연 프로필로 시작한다. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
-  ARRIVE_SEC, BIZ0, COND, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, confirmUntil, drawWin, guessFrom, joinUntil, nextSceneAt, resultOf, untilsFor,
+  ARRIVE_SEC, BIZ0, COND, EVENTS, GAME_LEN, HIT_AT, MY_SHOP, TEMP0, applicants, chancesFor, clampCap, confirmUntil, drawWin, expectTables, joinUntil, nextSceneAt, resultOf, untilsFor,
   type Biz, type Cond, type Ev, type Night, type OwnerCond, type Result,
 } from "./model.ts";
 
@@ -11,7 +11,7 @@ export type OTab = "prep" | "make" | "guests" | "result";
 export type View = "app" | "web";
 
 export interface MyEvent { cond: OwnerCond; promo: "service" | "discount"; perkLabel: string; perkCost: number; discount: number; lottery: boolean; cap: number; line: string; published: boolean; /** 한 번이라도 올린 적이 있다 */ made: boolean }
-export interface Plan { decided: boolean; open: boolean; until: string; /** 사장님이 예상한 테이블 수. 정하지 않았으면 지난 기록의 평균 */ guess: number | null }
+export interface Plan { decided: boolean; open: boolean; until: string }
 interface Entry { at: number | null; confirmedAt?: number; visitedAt?: number }
 interface S {
   v: 2;
@@ -55,7 +55,7 @@ const fresh = (): S => ({
   entries: {},
   startedAt: null,
   offset: 0,
-  plan: { decided: false, open: true, until: "23:30", guess: null },
+  plan: { decided: false, open: true, until: "23:30" },
   my: { cond: "hr", promo: "service", perkLabel: "떡볶이 1인분 서비스", perkCost: 4000, discount: 10, lottery: false, cap: 30, line: "경기 끝나도 불 켜 둘게요", published: false, made: false },
   biz: BIZ0,
   log: [],
@@ -221,7 +221,7 @@ function useStore() {
     },
     /** 오늘 결과를 우리 가게 기록에 남긴다. 같은 경기는 한 번만 */
     logNight(n: Omit<Night, "id">) {
-      setS((o) => (o.startedAt === null || o.log.some((x) => x.id === o.startedAt) ? o : { ...o, log: [{ id: o.startedAt, ...n }, ...o.log].slice(0, 20), plan: { ...o.plan, guess: null } }));
+      setS((o) => (o.startedAt === null || o.log.some((x) => x.id === o.startedAt) ? o : { ...o, log: [{ id: o.startedAt, ...n }, ...o.log].slice(0, 20) }));
     },
     /** 따라 하기를 시작한다. 사장님 내용은 보관하고 예시 값으로 연습한다 */
     tourStart() {
@@ -243,7 +243,8 @@ function useStore() {
   };
 
   const alerts = events.map(view).filter((v) => v.stage === "confirm");
-  const guess = s.plan.guess ?? guessFrom(s.log);
+  /** 고른 시각까지 열면 올 것으로 예상하는 테이블 수 */
+  const guess = expectTables(s.log, s.biz.usual, s.plan.until);
   return { s, guess, t: tt, temp, events, view, total, perTicket, used, left, act, alerts, loaded, condLabel: (c: Cond) => COND[c].label };
 }
 

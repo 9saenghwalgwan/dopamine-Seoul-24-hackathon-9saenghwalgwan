@@ -10,8 +10,7 @@ import { Mascot, type Mood } from "./Brand";
 interface Step { tab: OTab; at: string; say: string; more: string; press?: string; mood?: Mood }
 const STEPS: Step[] = [
   { tab: "prep", at: ".j-shopline", say: "먼저 우리 가게 숫자를 넣어요", more: "평소 닫는 시각, 직원 수, 재료값만 있으면 돼요. 지금은 예시 숫자로 해 볼게요." },
-  { tab: "prep", at: ".j-times", press: ".j-times button:nth-of-type(4)", say: "몇 시까지 열지 골라요", more: "시각마다 몇 테이블이 와야 본전인지 나와요. 밤 11시 반을 골라 볼게요." },
-  { tab: "prep", at: ".j-ask .j-step", say: "몇 테이블쯤 더 올까요?", more: "빼기와 더하기로 정해요. 처음에는 지난 경기 날 평균이 들어 있어요." },
+  { tab: "prep", at: ".j-times", press: ".j-times button:nth-of-type(4)", say: "몇 시까지 열지 골라요", more: "손님이 얼마나 올지 제가 예상해 드려요. 본전보다 많은 시각이면 돼요. 밤 11시 반을 골라 볼게요." },
   { tab: "prep", at: ".j-judge", say: "열지 말지 알려 드려요", more: "초록색이면 열어 볼 만하고, 붉은색이면 쉬는 게 나아요. 남는 돈도 함께 나와요." },
   { tab: "prep", at: ".j-decide .org", press: ".j-decide .org", say: "정했으면 이 단추를 눌러요", more: "나중에 다시 바꿀 수 있어요. 제가 눌러 볼게요." },
   { tab: "prep", at: ".j-ask .org", press: ".j-ask .org", say: "이제 이벤트를 걸러 가요", more: "열기로 했으니 손님을 부를 차례예요." },

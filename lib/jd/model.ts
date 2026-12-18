@@ -397,11 +397,21 @@ export type Verdict = "go" | "close" | "rest";
 /** 본전보다 절반 이상 넉넉하면 go, 본전은 넘으면 close */
 export const verdictOf = (need: number | null, guess: number): Verdict => (need === null || guess < need ? "rest" : guess >= need * 1.5 ? "go" : "close");
 
-/** 우리 가게가 실제로 열어 본 날의 기록. 다음 경기의 예상 테이블 수로 쓴다 */
-export interface Night { id: number; what: string; joined: number; guess: number; visited: number; left: number }
-export const guessFrom = (log: Pick<Night, "visited">[]) => {
-  const v = log.length ? log : PAST;
-  return Math.max(1, Math.round(v.reduce((a, x) => a + x.visited, 0) / v.length));
+/** 우리 가게가 실제로 열어 본 날의 기록. 다음 경기의 예상에 쓴다 */
+export interface Night { id: number; what: string; joined: number; guess: number; visited: number; left: number; usual?: string; until?: string }
+/** 평소 닫는 시각부터 늦게 닫는 시각까지, 동네에 더 있을 것으로 예측한 사람 수를 시간마다 더한 값 */
+const crowdBetween = (usual: string, until: string) =>
+  FORECAST.hours.reduce((a, h, i) => a + FORECAST.predicted[i] * Math.max(0, Math.min(hourNum(until), h + 1) - Math.max(hourNum(usual), h)), 0);
+/** 지난 경기 날 이 골목 기록(예시)은 밤 9시에 닫던 가게가 밤 11시 반까지 연 날로 본다 */
+const PAST_OPEN = { usual: "21:00", until: "23:30" };
+/**
+ * 그 시각까지 열면 올 손님을 테이블 수로 예상한다.
+ * 지난 경기 날 온 테이블 수를 그때 동네에 더 있던 사람 수로 나눈 비율이 다음에도 비슷하다고 본다. 우리 가게 기록이 있으면 그것만 쓴다.
+ */
+export const expectTables = (log: Pick<Night, "visited" | "usual" | "until">[], usual: string, until: string) => {
+  const days: Pick<Night, "visited" | "usual" | "until">[] = log.length ? log : PAST;
+  const came = days.reduce((a, x) => a + x.visited, 0), people = days.reduce((a, x) => a + crowdBetween(x.usual ?? PAST_OPEN.usual, x.until ?? PAST_OPEN.until), 0);
+  return people > 0 ? Math.max(1, Math.round(came / people * crowdBetween(usual, until))) : 1;
 };
 /** 이 앱에서는 술을 혜택으로 걸지 않는다 */
 export const isAlcohol = (name: string) => /맥주|소주|막걸리|하이볼|와인|위스키|사케|칵테일|생맥|동동주|청주|주류/.test(name);

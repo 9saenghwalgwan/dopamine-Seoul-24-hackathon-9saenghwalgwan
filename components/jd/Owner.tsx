@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { FORECAST, NIGHT_SHARE } from "@/lib/data";
 import {
-  ARRIVE_SEC, BIZ0, CAP_MAX, CAP_MIN, COND, EVENTS, GAME_LEN, ME_ID, MY_SHOP, NO_GIFT, ODDS, ODDS_SRC, OWNER_CONDS, PAST, PROFIT0, USUALS, VISIT, clampCap, crowd, fixedOf, frameAt, giftOf, guessFrom, inningText, isAlcohol, lateHours, maxPerk, moreAt, needTables, nightLeft, oddsText, oddsTip, progressOf, untilsFor, verdictOf, won, type Menu, type OwnerCond,
+  ARRIVE_SEC, BIZ0, CAP_MAX, CAP_MIN, COND, EVENTS, GAME_LEN, ME_ID, MY_SHOP, NO_GIFT, ODDS, ODDS_SRC, OWNER_CONDS, PAST, PROFIT0, USUALS, VISIT, clampCap, crowd, fixedOf, frameAt, giftOf, expectTables, inningText, isAlcohol, lateHours, maxPerk, moreAt, needTables, nightLeft, oddsText, oddsTip, progressOf, untilsFor, verdictOf, won, type Menu, type OwnerCond,
 } from "@/lib/jd/model";
 import { useJd, type MyEvent } from "@/lib/jd/store";
 import { Mascot } from "./Brand";
@@ -131,24 +131,18 @@ export function PrepScreen({ web }: { web?: boolean }) {
               <h2>늦게까지 여실래요?</h2>
               <h3>몇 시까지 열까요? <small>평소 {clock(b.usual)}</small></h3>
               <div className="j-times" role="group" aria-label="닫는 시각 고르기">
-                <p aria-hidden="true"><span>닫는 시각</span><span>본전</span><span>동네에 더 있는 사람</span></p>
+                <p aria-hidden="true"><span>닫는 시각</span><span>예상 손님</span><span>본전</span></p>
                 {times.map((x) => {
                   const n = needTables(b, x);
-                  return <button type="button" key={x} className={until === x ? "on" : ""} aria-pressed={until === x} onClick={() => act.setPlan({ until: x, open: true })}><b>{clock(x)}</b><span>{n === null ? "안 남아요" : `${n}테이블`}</span><span>약 {moreAt(x).toLocaleString("ko-KR")}명</span></button>;
+                  return <button type="button" key={x} className={until === x ? "on" : ""} aria-pressed={until === x} onClick={() => act.setPlan({ until: x, open: true })}><b>{clock(x)}</b><span>약 {expectTables(s.log, b.usual, x)}테이블</span><span>{n === null ? "안 남아요" : `${n}테이블`}</span></button>;
                 })}
               </div>
-              <small className="c">사람 수는 닫기 직전 한 시간에 평소보다 더 있을 동네 사람이에요. 우리 가게 손님 수는 아니에요.</small>
-              <h3>그동안 몇 테이블이 더 올까요?</h3>
-              <div className="j-step">
-                <button type="button" aria-label="한 테이블 줄이기" disabled={guess <= 0} onClick={() => act.setPlan({ guess: guess - 1 })}>−</button>
-                <output aria-live="polite">{guess}테이블</output>
-                <button type="button" aria-label="한 테이블 늘리기" disabled={guess >= 60} onClick={() => act.setPlan({ guess: guess + 1 })}>+</button>
-              </div>
-              <small className="c">{s.log.length ? `우리 가게가 열어 본 ${s.log.length}번의 평균은 ${guessFrom(s.log)}테이블이에요` : <>지난 경기 날 이 골목 평균은 {guessFrom([])}테이블이에요 <Demo>예시 기록</Demo></>}</small>
+              <small className="c">{s.log.length ? `우리 가게가 열어 본 ${s.log.length}번의 기록으로 예상했어요.` : <>지난 경기 날 이 골목에 온 손님으로 예상했어요. <Demo>예시 기록</Demo></>} 함께 온 손님 한 팀이 1테이블이에요.</small>
               <div className={`j-judge ${v.c}`} role="status">
                 <em>{v.t}</em>
+                <span>{guess}테이블쯤 올 것 같아요. 그러면</span>
                 <strong>{left >= 0 ? `약 ${won(left)} 남아요` : `약 ${won(-left)} 손해예요`}</strong>
-                <span>{need === null ? "한 테이블에 남는 돈이 없어요. 가게 숫자를 확인해 주세요." : `${need}테이블이 본전이에요.`} 한 분도 안 오면 {fixed ? <>{won(fixed)} 손해예요.</> : "나가는 돈은 없어요."}</span>
+                <span>{need === null ? "한 테이블에 남는 돈이 없어요. 가게 숫자를 확인해 주세요." : `${need}테이블은 와야 본전이에요.`} 한 분도 안 오면 {fixed ? <>{won(fixed)} 손해예요.</> : "나가는 돈은 없어요."}</span>
                 <small>이벤트 혜택은 아직 넣지 않았어요. 다음 화면에서 함께 계산해요.</small>
               </div>
             </section>
@@ -167,6 +161,14 @@ export function PrepScreen({ web }: { web?: boolean }) {
             <tr className="sum"><td>{left >= 0 ? "남는 돈" : "손해"}</td><td>{won(left)}</td></tr>
           </tbody></table>
           <p>임대료처럼 쉬어도 나가는 돈은 넣지 않았어요. {!b.saved && "지금은 예시 가게 숫자라 우리 가게와 달라요."}</p>
+        </Fold>
+        <Fold title="손님 수는 이렇게 예상했어요">
+          <p>{s.log.length ? `우리 가게가 ${s.log.length}번 열었을 때 온 손님 수를 보고 예상해요.` : "지난 경기 날 이 골목 가게에는 평균 9테이블이 왔어요."} 그때 동네에 더 있던 사람 수와 비교해, 다음에도 비슷한 비율로 온다고 보고 계산했어요.</p>
+          <table className="j-tbl">
+            <thead><tr><th>닫는 시각</th><th>그 직전 한 시간에 동네에 더 있을 사람</th><th>예상 손님</th></tr></thead>
+            <tbody>{times.map((x) => <tr key={x} className={x === until ? "sum" : ""}><td>{clock(x)}</td><td>약 {moreAt(x).toLocaleString("ko-KR")}명</td><td>{expectTables(s.log, b.usual, x)}테이블</td></tr>)}</tbody>
+          </table>
+          <p>어림한 값이라 실제와 다를 수 있어요. 열어 본 날을 기록하면 우리 가게에 맞게 바뀌어요. {!s.log.length && <Demo>예시 기록</Demo>}</p>
         </Fold>
         <Fold title="그날 이웃 가게는 몇 시까지 여나">
           <ul className="j-near">{[...EVENTS].sort((x, y) => y.until.localeCompare(x.until)).map((e) => <li key={e.id}><b>{e.shop}</b><span>{COND[e.cond].when} {e.perk}</span><em>{clock(e.until)}</em></li>)}</ul>
@@ -473,7 +475,7 @@ export function MakeScreen({ web }: { web?: boolean }) {
         </Fold>
         <Fold title="계산에 쓴 숫자 보기">
           <p>{when} 한 테이블에 <b>{won(per)}</b>이 남아요. 늦게 여는 값은 {won(fixed)}이에요.</p>
-          <p>예상 테이블 수는 ‘오늘 준비’에서 바꿀 수 있어요. 손님이 올지는 열어 봐야 알 수 있어서, 예상보다 적게 올 수도 있어요.</p>
+          <p>예상 손님 수는 앱이 어림한 값이에요. ‘오늘 준비’에서 어떻게 예상했는지 볼 수 있어요. 손님이 올지는 열어 봐야 알 수 있어서, 예상보다 적게 올 수도 있어요.</p>
           <small className="j-srcl">처음 들어 있는 한 테이블 4만 원은 고척1동 밤 결제 1건 평균(OA-22175), 시급은 2026 최저시급이에요. 만 원에 3,000원 남는 것과 메뉴 재료값은 가정이에요.</small>
         </Fold>
       </div>
@@ -620,7 +622,7 @@ export function ResultScreen({ web }: { web?: boolean }) {
           ) : (
             <><small>오늘 {visited}테이블이 왔고</small><strong>{won(Math.abs(left))}</strong><span className="big">{left >= 0 ? "남았어요" : "손해예요"} <Demo>{b.saved ? "우리 가게 숫자" : "예시 계산"}</Demo></span><span>예상은 {thought}테이블이었어요. {visited < thought ? "기록해 두면 다음 예상에 반영돼요." : "예상만큼 왔어요."}</span><span>재료값, 드린 혜택, 늦게 연 인건비를 뺀 돈이에요</span><p className="fee">오늘 앱에 낸 돈은 <b>0원</b>이에요</p></>
           )}
-          {done && <button type="button" className="j-btn org big" onClick={() => { act.logNight({ what: `${COND[s.my.cond].when} ${v.ev.perk}`, joined: v.count, guess: thought, visited, left }); act.setPlan({ decided: false }); act.setOTab("prep"); }}>기록하고 다음 경기 준비하기</button>}
+          {done && <button type="button" className="j-btn org big" onClick={() => { act.logNight({ what: `${COND[s.my.cond].when} ${v.ev.perk}`, joined: v.count, guess: thought, visited, left, usual: b.usual, until: s.plan.until }); act.setPlan({ decided: false }); act.setOTab("prep"); }}>기록하고 다음 경기 준비하기</button>}
           {!over && <button type="button" className="j-btn org big" onClick={() => act.setOTab("guests")}>지금 오실 손님 보기</button>}
         </section>
       </div>
