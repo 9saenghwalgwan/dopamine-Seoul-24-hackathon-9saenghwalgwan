@@ -283,7 +283,7 @@ export function plate(x, y, k, A = 0, st = 1) {
 }
 export function lantern(x, y, k, on = 1, A = 0) {
   if (on > 0) glow(x, y, 46 * k, 0.5 * on);
-  at(x, y, k, Math.sin(A * 1.7) * 0.04, () => { line([0, -20, 0, -14], C.ink, 2.6); rr(-7, -16, 14, 5, 2, "#5d3a1a", 2); ell(0, 0, 12.5, 12.5, tint("#6b5a3a", C.gold, on), 2.4); shape("M-5 -11Q-9 0 -5 11M5 -11Q9 0 5 11", null, 1.5, "rgba(120,70,10,.45)"); rr(-6, 11, 12, 4, 2, "#5d3a1a", 2); });
+  at(x, y, k, Math.sin(A * 1.7) * 0.04, () => { line([0, -20, 0, -14], C.ink, 2.6); rr(-7, -16, 14, 5, 2, C.or, 2); ell(0, 0, 12.5, 12.5, tint("#6b5a3a", C.gold, on), 2.4); shape("M-8.2 -8.6Q-1.8 0 -8.2 8.6M8.2 -8.6Q1.8 0 8.2 8.6", null, 1.9, tint("#6b4038", C.red, on)); rr(-6, 11, 12, 4, 2, C.or, 2); });
 }
 /** 말풍선. p는 나타난 정도, tail은 꼬리 끝 */
 export function bubble(s, x, y, { p = 1, tail, size = 50, kind = "white", A = 0 } = {}) {

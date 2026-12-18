@@ -80,4 +80,5 @@ npm run dev
 
 - Next.js, React, Leaflet, Postgres(`pg`, PGlite), qrcode-generator. 배포는 Vercel
 - 글꼴: Pretendard, Do Hyeon, IBM Plex Sans KR
+- 로고(야구공 등불)와 캐릭터 점등이: 팀이 방향을 정하고 AI 코딩 도구로 그린 SVG. `components/jd/Brand.tsx`, 앱 아이콘은 `public/icon.svg`
 - AI 코딩 도구: Claude Code

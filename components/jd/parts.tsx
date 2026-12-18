@@ -25,17 +25,6 @@ export const Ic = {
   qr: () => <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" {...P} /></svg>,
 };
 
-export function Lantern({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size * 1.36} viewBox="0 0 22 30" aria-hidden="true">
-      <defs><radialGradient id="jdg" cx="50%" cy="50%" r="60%"><stop offset="0" stopColor="#ffe27a" /><stop offset="1" stopColor="#f0a92a" /></radialGradient></defs>
-      <circle cx="11" cy="15" r="13" fill="#ffd25a" opacity=".35" /><rect x="8" y="1" width="6" height="4" fill="#8a5a12" />
-      <rect x="3" y="5" width="16" height="20" rx="7" fill="url(#jdg)" stroke="#c98a1c" /><path d="M7 5v20M15 5v20M3 15h16" stroke="#c98a1c" strokeWidth=".7" opacity=".7" />
-      <rect x="8" y="25" width="6" height="3" fill="#8a5a12" />
-    </svg>
-  );
-}
-
 export function Avatar({ size = 26, badge = true }: { size?: number; badge?: boolean }) {
   return (
     <span className="j-av" style={{ width: size, height: size }}>

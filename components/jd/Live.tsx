@@ -6,6 +6,7 @@ import {
   AWAY, COND, DEADLINE, GAME_LEN, HIT_AT, HOME, PITCHER, atBat, batterOf, batterToday, chaseOf, clockAt, frameAt, inningText, playText, playsUntil, progressOf, sceneFor, scenesUntil, type Cond,
 } from "@/lib/jd/model";
 import { useJd, type EvView } from "@/lib/jd/store";
+import { LightUp, Mascot } from "./Brand";
 import { Demo } from "./parts";
 
 const INNINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -91,12 +92,17 @@ function CondRow({ cond, title, v }: { cond: Cond; title: string; v?: EvView }) 
   const { t, act } = useJd();
   const p = progressOf(cond, t), chase = chaseOf(cond, t), at = HIT_AT[cond];
   const done = p.now >= p.goal, fresh = done && at !== undefined && t !== null && t - at < 5;
+  // 조건은 못 이뤘지만 아직 가게에 갈 수 있을 때
+  const basic = v?.result === "miss" && (v.stage === "late" || v.stage === "arrive");
   return (
-    <li className={`${done ? "done" : ""}${fresh ? " fresh" : ""}`}>
+    <li className={`${done ? "done" : ""}${fresh ? " fresh" : ""}${v && (done || basic) ? " pal" : ""}`}>
+      {v && done && <LightUp fresh={fresh} />}
+      {basic && <Mascot mood="hug" size={64} />}
       <div className="h"><b>{COND[cond].when}</b><small>{title}</small></div>
-      <div className="p"><span>{done && "🎉 "}{p.text}</span>{chase && <em>{chase}</em>}</div>
+      <div className="p"><span>{v && done ? p.text.replace("달성!", "점등!") : p.text}</span>{chase && <em>{chase}</em>}</div>
       <i role="progressbar" aria-label={`${COND[cond].short} 진행도`} aria-valuemin={0} aria-valuemax={p.goal} aria-valuenow={p.now}><b style={{ width: `${(p.now / p.goal) * 100}%` }} /></i>
       {v?.stage === "confirm" && <button type="button" className="j-btn hot sm" onClick={() => act.confirm(v.ev.id)}>방문 확정 ({v.left}초)</button>}
+      {basic && <small>괜찮아요. 방문하면 기본 혜택({v.ev.basic})은 받아요.</small>}
       {v?.confirmed && !v.visited && <small className="ok">✓ 방문 확정함</small>}
     </li>
   );

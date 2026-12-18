@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { SOURCES } from "@/lib/data";
+import { Mascot } from "./Brand";
 import { CrowdTip } from "./Crowd";
 import { LiveGame } from "./Live";
 import {
@@ -48,7 +49,7 @@ export function CondProgress({ cond, missed }: { cond: Cond; missed?: boolean })
 /** 조건이 이뤄졌는데 확정하지 않아 혜택을 놓쳤을 때, 무엇을 놓쳤고 무엇이 남았는지 알린다 */
 function MissedNote({ v }: { v: EvView }) {
   if (!v.missed || (v.stage !== "late" && v.stage !== "arrive" && v.stage !== "ended")) return null;
-  return <div className="j-note bad">방문 확정 시간(경기 뒤 30분)이 지나 조건 혜택({v.ev.perk})은 받을 수 없어요.{v.stage !== "ended" && <> 경기 뒤 1시간 안에 가면 기본 혜택({v.ev.basic})은 받아요.</>}</div>;
+  return <div className="j-note bad j-pal"><Mascot mood="hug" size={56} /><span>방문 확정 시간(경기 뒤 30분)이 지나 조건 혜택({v.ev.perk})은 받을 수 없어요.{v.stage !== "ended" && <> 경기 뒤 1시간 안에 가면 기본 혜택({v.ev.basic})은 받아요.</>}</span></div>;
 }
 
 /* ---------- 이벤트 카드 ---------- */
@@ -147,6 +148,7 @@ function Action({ v, web, left, onScan }: { v: EvView; web?: boolean; left: numb
 function Benefits({ v }: { v: EvView }) {
   return (
     <div className="j-benefit">
+      <Mascot mood={v.perkOk || v.lotteryWin ? "hit" : "hug"} size={68} />
       <b>받은 혜택</b>
       <ul>
         <li className="ok">✓ 기본 혜택: {v.ev.basic}</li>
@@ -248,7 +250,7 @@ export function EventList({ views, onOpen, web }: { views: EvView[]; onOpen: (id
       </div>
       <div className={web ? "j-plist" : "j-hlist"}>
         {list.map((v) => <EventCard key={v.ev.id} v={v} web={web} selected={s.selected === v.ev.id} onOpen={() => onOpen(v.ev.id)} />)}
-        {!list.length && <p className="j-empty">이 조건의 이벤트가 아직 없어요.</p>}
+        {!list.length && <div className="j-empty"><Mascot mood="off" size={72} />{mineOnly ? "아직 응모한 이벤트가 없어요." : "이 조건의 이벤트가 아직 없어요."}</div>}
       </div>
     </>
   );
@@ -265,7 +267,9 @@ export function MineScreen({ onOpen, web }: { onOpen: (id: string) => void; web?
         <h2 className="j-h2">내 응모 ({mine.length})</h2>
         {mine.length === 0 && (
           <div className="j-empty">
-            아직 응모한 이벤트가 없어요.<br />
+            <Mascot mood="off" size={110} />
+            <b>아직 켜진 가게가 없어요</b>
+            <span>이벤트에 응모하면 여기에 모여요.</span>
             <button type="button" className="j-btn" onClick={() => act.setTab("map")}>지도에서 이벤트 찾기</button>
           </div>
         )}
@@ -320,7 +324,7 @@ export function ProfileScreen({ web, view, setView }: { web?: boolean; view: "ap
       <div>
         <section className="j-card">
           <h3>혜택 보관함 ({got.length})</h3>
-          {got.length === 0 && <p className="j-muted">방문 인증하면 받은 혜택이 여기에 모여요.</p>}
+          {got.length === 0 && <div className="j-empty"><Mascot mood="off" size={72} />방문 인증하면 받은 혜택이 여기에 모여요.</div>}
           {got.map((v) => <div key={v.ev.id} className="j-box"><b>{v.ev.shop}</b><Benefits v={v} /></div>)}
         </section>
 

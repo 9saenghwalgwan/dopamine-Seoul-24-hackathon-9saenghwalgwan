@@ -6,6 +6,7 @@ import {
 } from "@/lib/jd/model";
 import { useJd } from "@/lib/jd/store";
 import { CrowdCard } from "./Crowd";
+import { Mascot } from "./Brand";
 import { LiveGame } from "./Live";
 import { Demo, Face, Poster } from "./parts";
 
@@ -220,7 +221,7 @@ function useMyStats() {
 export function GuestsScreen({ web }: { web?: boolean }) {
   const { act, t } = useJd();
   const st = useMyStats();
-  if (!st) return <div className="j-empty">아직 이벤트를 올리지 않았어요.<br /><button type="button" className="j-btn org" onClick={() => act.setOTab("make")}>② 이벤트 걸기</button></div>;
+  if (!st) return <div className="j-empty"><Mascot mood="off" size={110} /><span>아직 이벤트를 올리지 않았어요.</span><button type="button" className="j-btn org" onClick={() => act.setOTab("make")}>② 이벤트 걸기</button></div>;
   const { v, confirmed, confOthers, visited, others, s } = st;
   const people = crowd("me", Math.min(16, others));
   return (
@@ -261,7 +262,7 @@ export function GuestsScreen({ web }: { web?: boolean }) {
 export function ResultScreen({ web }: { web?: boolean }) {
   const { act } = useJd();
   const st = useMyStats();
-  if (!st) return <div className="j-empty">이벤트를 올리고 경기가 끝나면 결과가 나와요.<br /><button type="button" className="j-btn org" onClick={() => act.setOTab("make")}>② 이벤트 걸기</button></div>;
+  if (!st) return <div className="j-empty"><Mascot mood="off" size={110} /><span>이벤트를 올리고 경기가 끝나면 결과가 나와요.</span><button type="button" className="j-btn org" onClick={() => act.setOTab("make")}>② 이벤트 걸기</button></div>;
   const { v, confirmed, visited, over, s } = st;
   const perkCost = s.my.promo === "discount" ? Math.round(PROFIT0.spend * s.my.discount / 100) : s.my.perkCost;
   const perkN = v.result === "hit" ? Math.min(visited, confirmed) : 0;

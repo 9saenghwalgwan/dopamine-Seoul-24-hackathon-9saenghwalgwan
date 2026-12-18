@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createMap, type Engine } from "@/lib/jd/mapEngine";
 import { COND, inningText, progressOf, pxToLatLng } from "@/lib/jd/model";
 import { useJd, type EvView } from "@/lib/jd/store";
+import { LightUp } from "./Brand";
 import { Ic, Marker } from "./parts";
 
 /** 실제 지도(카카오맵, 안 되면 OpenStreetMap) 위에 가게 포스터 마커를 React로 그린다. 지도 종류는 mapEngine.ts가 고른다. */
@@ -89,8 +90,8 @@ export function MapView({ views, sc0, c0, labels, route, onPick, toast = true }:
         <button type="button" onClick={() => map.current?.home()} aria-label="처음 위치로" title="처음 위치로">◎</button>
       </div>
       {toast && latest && hideToast !== latest.key && (
-        <div className="j-toast">
-          {Ic.bat()}
+        <div className="j-toast" key={latest.key}>
+          <LightUp size={54} fresh />
           <div><b>{latest.head}</b>{latest.body}<br /><span className="sub">({latest.sub})</span>
             <button type="button" className="j-btn sm" onClick={() => act.confirm(latest.id)}>방문 확정</button>
           </div>

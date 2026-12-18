@@ -4,7 +4,8 @@ import { EventDetail, EventList, MineScreen, ProfileScreen, TicketBar, TicketFor
 import { LiveBar } from "@/components/jd/Live";
 import { MapView } from "@/components/jd/MapView";
 import { GuestsScreen, MakeScreen, PrepScreen, ResultScreen } from "@/components/jd/Owner";
-import { Avatar, Ic, Lantern, Modal } from "@/components/jd/parts";
+import { Logo, Mascot } from "@/components/jd/Brand";
+import { Avatar, Ic, Modal } from "@/components/jd/parts";
 import { DEADLINE, GAME_LEN, MY_SHOP } from "@/lib/jd/model";
 import { StoreProvider, useJd, type OTab, type Tab, type View } from "@/lib/jd/store";
 
@@ -42,7 +43,7 @@ function Root() {
     mq.addEventListener("change", f);
     return () => mq.removeEventListener("change", f);
   }, []);
-  if (!view) return <div className="jd jd-loading"><Lantern size={30} /></div>;
+  if (!view) return <div className="jd jd-loading"><Mascot mood="off" size={96} /></div>;
   return (
     <div className={`jd ${view === "app" ? "jd-app" : "jd-web"}${narrow ? " narrow" : ""}`}>
       {!(view === "app" && narrow) && <ViewSwitch view={view} setView={setView} floating />}
@@ -164,7 +165,7 @@ function WebShell({ view, setView }: { view: View; setView: (v: View) => void })
   return (
     <div className={`j-webapp${owner ? " owner" : ""}`}>
       <aside className="j-side">
-        <div className="j-logo"><Lantern /><div><b>골목점등</b><small>(연장전)</small></div></div>
+        <div className="j-logo"><Logo size={40} /><b>골목점등</b></div>
         {owner && <div className="j-oside">{Ic.store()} 사장님 모드<br /><b>{MY_SHOP.shop}</b></div>}
         <nav>
           {owner
