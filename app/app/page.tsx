@@ -4,6 +4,7 @@ import { EventDetail, EventList, MineScreen, ProfileScreen, TicketBar, TicketFor
 import { LiveBar } from "@/components/jd/Live";
 import { MapView } from "@/components/jd/MapView";
 import { GuestsScreen, MakeScreen, PrepScreen, ResultScreen } from "@/components/jd/Owner";
+import { OwnerTour, TourButton } from "@/components/jd/OwnerTour";
 import { Logo, Mascot } from "@/components/jd/Brand";
 import { Avatar, Ic, Modal } from "@/components/jd/parts";
 import { ARRIVE_SEC, DEADLINE, GAME_LEN, MY_SHOP } from "@/lib/jd/model";
@@ -110,11 +111,12 @@ function AppShell({ view, setView }: { view: View; setView: (v: View) => void })
     return (
       <div className="j-app owner">
         <header className="j-oband"><span>{Ic.store()} 사장님 화면 · <b>{MY_SHOP.shop}</b></span><button type="button" className="j-toguest" onClick={() => act.setOwner(false)}>손님 화면 보기</button></header>
-        <h1 className="j-title">{OTABS.find((x) => x.id === s.otab)!.label}</h1>
-        <main className="j-scroll"><Scr /></main>
+        <div className="j-trow"><h1 className="j-title">{OTABS.find((x) => x.id === s.otab)!.label}</h1><TourButton /></div>
+        <main className="j-scroll"><Scr key={s.tour ? "tour" : "own"} /></main>
         <nav className="j-tabs four">
           {OTABS.map((x) => <button type="button" key={x.id} className={s.otab === x.id ? "on" : ""} onClick={() => act.setOTab(x.id)}>{x.icon(s.otab === x.id)}{x.label}</button>)}
         </nav>
+        <OwnerTour />
       </div>
     );
   }
@@ -179,7 +181,7 @@ function WebShell({ view, setView }: { view: View; setView: (v: View) => void })
         </div>
       </aside>
       {owner ? (
-        <main className="j-wmain"><h1 className="j-wtitle">{OTABS.find((x) => x.id === s.otab)!.label}</h1><Scr web /></main>
+        <main className="j-wmain"><div className="j-trow"><h1 className="j-wtitle">{OTABS.find((x) => x.id === s.otab)!.label}</h1><TourButton /></div><Scr key={s.tour ? "tour" : "own"} web /></main>
       ) : s.tab === "map" ? (
         <>
           <section className="j-lst">
@@ -194,6 +196,7 @@ function WebShell({ view, setView }: { view: View; setView: (v: View) => void })
         <main className="j-wmain"><h1 className="j-wtitle">{s.tab === "mine" ? "내 이벤트" : "프로필"}</h1>{s.tab === "mine" ? <MineScreen web onOpen={pick} /> : <ProfileScreen web view={view} setView={setView} />}</main>
       )}
       <EventDetail v={detail} web onClose={close} />
+      {owner && <OwnerTour web />}
     </div>
   );
 }

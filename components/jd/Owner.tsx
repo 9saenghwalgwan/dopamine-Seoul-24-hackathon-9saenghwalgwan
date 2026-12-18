@@ -271,7 +271,7 @@ function Share({ when, perk, cap }: { when: string; perk: string; cap: number })
   };
   return (
     <>
-      <section className="j-card">
+      <section className="j-card j-share">
         <h3>손님께 알리기</h3>
         <p className="j-sharetxt">{text}</p>
         <button type="button" className="j-btn dark big" onClick={copy}>{done ? "✓ 복사했어요. 붙여넣어 보내세요" : "문구 복사하기"}</button>

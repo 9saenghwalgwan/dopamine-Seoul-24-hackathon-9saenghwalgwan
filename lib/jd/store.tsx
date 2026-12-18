@@ -34,7 +34,14 @@ interface S {
   selected: string | null;
   /** 사장님이 ‘드렸어요’를 누른 손님 */
   served: string[];
+  /** 사용법 안내를 보았거나 건너뛰었다 */
+  toured: boolean;
+  /** 따라 하기가 열려 있는 동안 사장님이 넣어 둔 내용을 보관한다 */
+  tour: { step: number; keep: Kept } | null;
 }
+const KEEP = ["plan", "my", "biz", "log", "otab", "startedAt", "offset", "entries", "served"] as const;
+type Kept = Pick<S, (typeof KEEP)[number]>;
+const kept = (o: S): Kept => Object.fromEntries(KEEP.map((k) => [k, o[k]])) as unknown as Kept;
 
 const fresh = (): S => ({
   v: 2,
@@ -54,6 +61,8 @@ const fresh = (): S => ({
   log: [],
   selected: "88",
   served: [],
+  toured: false,
+  tour: null,
 });
 
 export type Stage = "open" | "full" | "closed" | "waiting" | "confirm" | "confirmed" | "late" | "arrive" | "visited" | "noshow" | "ended";
@@ -93,7 +102,9 @@ function useStore() {
     try {
       const raw = localStorage.getItem("jd-state");
       if (raw) {
-        const p = JSON.parse(raw);
+        const q = JSON.parse(raw);
+        // 따라 하는 도중에 닫았으면 보관해 둔 사장님 내용으로 되돌린다
+        const p = q?.tour ? { ...q, ...q.tour.keep, tour: null, toured: true } : q;
         if (p?.v === 2) {
           const f = fresh();
           // 지난번 경기가 방문 인증 시간까지 다 끝났으면 새 경기로 시작한다. 다시 왔을 때 모두 마감된 화면이 나오지 않게
@@ -212,6 +223,16 @@ function useStore() {
     logNight(n: Omit<Night, "id">) {
       setS((o) => (o.startedAt === null || o.log.some((x) => x.id === o.startedAt) ? o : { ...o, log: [{ id: o.startedAt, ...n }, ...o.log].slice(0, 20), plan: { ...o.plan, guess: null } }));
     },
+    /** 따라 하기를 시작한다. 사장님 내용은 보관하고 예시 값으로 연습한다 */
+    tourStart() {
+      setS((o) => {
+        const f = fresh();
+        return { ...o, tour: { step: 1, keep: o.tour?.keep ?? kept(o) }, plan: { ...f.plan, until: "23:00" }, my: f.my, biz: f.biz, log: [], otab: "prep", startedAt: null, offset: 0, entries: {}, served: [] };
+      });
+    },
+    tourStep(step: number) { setS((o) => (o.tour ? { ...o, tour: { ...o.tour, step } } : o)); },
+    /** 끝내거나 그만두면 보관한 내용으로 되돌린다 */
+    tourEnd() { setS((o) => (o.tour ? { ...o, ...o.tour.keep, otab: "prep", tour: null, toured: true } : { ...o, toured: true })); },
     serve(id: string) { setS((o) => ({ ...o, served: o.served.includes(id) ? o.served.filter((x) => x !== id) : [...o.served, id] })); },
     /** 이벤트를 내린다. 경기가 시작되면 손님과 한 약속이라 내리지 못한다 */
     takeDown() {

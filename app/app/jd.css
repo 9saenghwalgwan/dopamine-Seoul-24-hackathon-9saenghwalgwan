@@ -752,3 +752,28 @@ button.j-person:hover, .j-plist2 button:hover { background: #f7ecd0; }
 .j-decide > div .j-btn { margin: 0; }
 .j-own .j-card > p + .j-presets, .j-own .j-room + .j-menu, .j-own .j-room + .j-pick { margin-top: 12px; }
 .j-own .j-sum + .j-btn { margin-top: 14px; }
+
+/* 점등이가 알려 주는 사장님 따라 하기 */
+.j-trow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 14px; }
+.j-wmain .j-trow { padding-right: 0; }
+.jd .j-tourbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 14px 4px 8px; border-radius: 99px; background: #fff3cf; border: 1.5px solid #e0b13f; font-size: 14.5px; font-weight: 800; color: #5c3d00; white-space: nowrap; }
+.j-tour { position: absolute; inset: 0; z-index: 70; overflow: hidden; }
+.j-tour .dim { position: absolute; inset: 0; background: rgba(11, 23, 32, .68); }
+.jd .j-tour .hole { position: absolute; border-radius: 16px; background: none; border: 3px solid #ffd75e; box-shadow: 0 0 0 4000px rgba(11, 23, 32, .68), 0 0 22px 6px rgba(255, 215, 94, .7); transition: left .45s, top .45s, width .45s, height .45s; cursor: pointer; }
+.j-tour .hole.poke { animation: j-poke .65s ease-in-out; }
+@keyframes j-poke { 60% { border-color: #fff; border-width: 3px; } 80% { border-color: #ff8a3c; border-width: 7px; } }
+.j-tour .who { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; transition: transform .6s cubic-bezier(.45, .05, .3, 1.1); }
+.j-tour .who > div { animation: j-hop .6s ease-in-out; }
+.j-tour .who svg { display: block; width: 100%; height: auto; }
+@keyframes j-hop { 25% { transform: translateY(-16px) rotate(-7deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-10px) rotate(7deg); } }
+.j-tour .say { position: absolute; z-index: 2; padding: 14px 14px 12px; border-radius: 18px; background: #fffaf0; border: 2.5px solid #0b1720; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); color: #241d10; animation: j-say .35s .15s backwards; }
+@keyframes j-say { from { opacity: 0; transform: translateY(8px); } }
+.j-tour .say.poke { opacity: 0; transition: opacity .15s; }
+.jd .j-tour .say small { display: block; font-size: 13.5px; font-weight: 700; color: #8a5200; }
+.j-tour .say b { display: block; font-size: 19px; line-height: 1.35; word-break: keep-all; }
+.jd .j-tour .say p { margin: 5px 0 12px; font-size: 16px; line-height: 1.5; word-break: keep-all; }
+.j-tour .say > div { display: flex; gap: 8px; }
+.jd .j-tour .say button { min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 800; padding: 6px 10px; text-align: center; }
+.jd .j-tour .say .main { flex: 1; background: #c9540f; color: #fff; font-size: 18px; }
+.jd .j-tour .say .sub { color: #5f5440; text-decoration: underline; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .j-tour *, .j-tour .hole { animation: none !important; transition: none !important; } }
