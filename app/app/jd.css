@@ -334,6 +334,16 @@
 .j-bars i.p, .j-legend i.p { background: #f5c451; }
 .j-bars i.a, .j-legend i.a { background: var(--org); }
 .j-bars small { font-size: 10.5px; color: var(--ink2); margin-top: 3px; }
+.j-bars.j-fc { height: 84px; gap: 3px; margin-top: 8px; }
+.j-bars.j-fc .col { min-width: 0; }
+.j-bars.j-fc .pair i { width: 70%; }
+.j-bars.j-fc small { white-space: nowrap; }
+.j-crowd { font-size: 13px; line-height: 1.55; }
+.j-crowd b { font-size: 18px; font-weight: 900; margin-right: 4px; }
+.j-lv { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 2px 9px; background: #e6f3e3; color: #2c5f38; }
+.j-lv.l1 { background: #fff3cf; color: #6e5200; }
+.j-lv.l2 { background: #fde2cc; color: #8f3d0c; }
+.j-lv.l3 { background: #fbe3df; color: #a32a23; }
 .j-legend { display: flex; gap: 12px; font-size: 11px; color: var(--ink2); margin-top: 6px; }
 .j-legend span { display: flex; align-items: center; gap: 4px; }
 .j-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }

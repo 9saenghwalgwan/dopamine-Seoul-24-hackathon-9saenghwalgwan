@@ -5,6 +5,7 @@ import {
   CAP_MAX, CAP_MIN, COND, GAME_LEN, ARRIVE_SEC, MY_SHOP, PAST, ODDS, ODDS_SRC, PROFIT0, VISIT, breakEven, clampCap, crowd, oddsText, oddsTip, progressOf, won, type Cond,
 } from "@/lib/jd/model";
 import { useJd } from "@/lib/jd/store";
+import { CrowdCard } from "./Crowd";
 import { GameCard } from "./Guest";
 import { Demo, Face, Poster } from "./parts";
 
@@ -23,8 +24,9 @@ export function PrepScreen({ web }: { web?: boolean }) {
           <b>토요일 19:00 · 고척스카이돔</b>
           <div className="big">평소보다 약 <em>6,300명</em> 더</div>
           <p>경기 날 22시, 고척1동에 평소보다 더 있는 사람 수(생활인구 증가분 예측). 식당 손님 수가 아니에요. 예측 범위 3,400~9,200명, 2026년 67경기 시험 오차 중앙값 1,563명.</p>
-          <small className="j-srcl">서울 열린데이터광장 OA-23016 행정동별 생활인구 · 지난 경기 날(2026-10-07) 기준</small>
+          <small className="j-srcl">서울특별시 공공데이터(열린데이터광장) OA-23016 행정동별 생활인구 · 지난 경기 날(2026-10-07) 기준</small>
         </section>
+        <CrowdCard />
         <section className="j-card">
           <h3>지난 경기 날 시간대별 인구 증가</h3>
           <div className="j-bars" role="img" aria-label="19시부터 23시까지 예측과 실제 증가 인구 막대">

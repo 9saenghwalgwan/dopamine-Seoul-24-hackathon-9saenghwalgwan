@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { SOURCES } from "@/lib/data";
+import { CrowdTip } from "./Crowd";
 import {
   ARRIVE_SEC, AWAY, CATS, COND, CONFIRM_SEC, DEADLINE, FEW, GAME_LEN, HOME, ME_ID, TEAMS, clockAt, crowd, frameAt, inningText, playsUntil, progressOf, sceneFor, scenesUntil, type Cat, type Cond,
 } from "@/lib/jd/model";
@@ -298,7 +299,7 @@ export function MineScreen({ onOpen, web }: { onOpen: (id: string) => void; web?
   const mine = events.map(view).filter((v) => v.mine);
   return (
     <div className={web ? "j-cols" : ""}>
-      <div><GameCard /></div>
+      <div><GameCard /><CrowdTip /></div>
       <div>
         <h2 className="j-h2">내 응모 ({mine.length})</h2>
         {mine.length === 0 && (
@@ -374,7 +375,7 @@ export function ProfileScreen({ web, view, setView }: { web?: boolean; view: "ap
         <section className="j-card">
           <h3>데이터 출처</h3>
           <ul className="j-src">
-            {SOURCES.filter((x) => x.id.startsWith("OA")).map((x) => <li key={x.id}><b>{x.name}</b> <small>서울 열린데이터광장 {x.id} · {x.period}</small></li>)}
+            {SOURCES.filter((x) => x.id.startsWith("OA")).map((x) => <li key={x.id}><b>{x.name}</b> <small>서울특별시 공공데이터(열린데이터광장) {x.id} · {x.period}</small></li>)}
             <li><b>지도</b> <small>{mapKind() === "kakao" ? "카카오맵 (© Kakao)" : "© OpenStreetMap contributors (ODbL)"}</small></li>
           </ul>
           <p className="j-muted">가게·참여자·팀·경기는 모두 시연용 가상 정보예요. 실제 가게·선수·구단과 관계없어요.</p>

@@ -78,7 +78,7 @@ export default function FanPage() {
         <aside>
           <h2>돔에서 걸어서 {walkMinutes("guksu")}~{walkMinutes("baekban")}분</h2>
           <AlleyMap lit={ALL} stars={Object.keys(s.mine) as ShopId[]} />
-          <p className="note">건물 자리는 서울 열린데이터광장 OA-18668, 길과 돔은 OpenStreetMap 기여자의 자료입니다. 다섯 가게는 체험용 가상 가게입니다.</p>
+          <p className="note">건물 자리는 서울특별시 공공데이터(열린데이터광장) OA-18668, 길과 돔은 OpenStreetMap 기여자의 자료입니다. 다섯 가게는 체험용 가상 가게입니다.</p>
           <h2>골목 근처에서 열린 행사</h2>
           <ul className="city">{CITY_EVENTS.map((c) => <li key={c.title}><b>{c.title}</b><span>{c.when}, {c.place}</span></li>)}</ul>
           <p className="note">서울시 문화행사 정보(OA-23041)에서 고른 2026년 지난 행사입니다. 경기 날에 열리는 행사를 같은 자리에 보여 줍니다.</p>
