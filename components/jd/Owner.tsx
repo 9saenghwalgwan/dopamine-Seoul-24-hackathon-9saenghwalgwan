@@ -50,7 +50,7 @@ export function PrepScreen({ web }: { web?: boolean }) {
     <div className={`j-own${web ? " j-cols" : ""}`}>
       <div>
         <section className="j-card j-ask">
-          <small>이번 토요일 저녁 7시 · 고척돔 야구 경기 <Demo>예시 일정</Demo></small>
+          <small>이번 수요일 저녁 6시 30분 · 고척돔 야구 경기 <Demo>예시 일정</Demo></small>
           {decided ? (
             <>
               <h2>{open ? <>{clock(until)}까지<br />열기로 했어요</> : "이번에는 쉬기로 했어요"}</h2>
